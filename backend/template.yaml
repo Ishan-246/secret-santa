@@ -119,7 +119,37 @@ Resources:
         MaxAge: 600
 
   # ---------- Functions (one per route) ----------
-  # Functions are added here route by route.
+  # Each function is bundled by esbuild from backend/ (so it can import ../../lib).
+  # The AWS SDK v3 is already in the Lambda runtime, so it is left out of the bundle.
+
+  CreateGroupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: index.lambdaHandler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /groups
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/createGroup/index.mjs
 
 Outputs:
   ApiUrl:

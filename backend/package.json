@@ -8,9 +8,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.0.0",
-    "@aws-sdk/lib-dynamodb": "^3.0.0"
-  },
-  "devDependencies": {
-    "esbuild": "^0.25.0"
+    "@aws-sdk/lib-dynamodb": "^3.0.0",
+    "esbuild": "^0.25.12"
   }
 }
