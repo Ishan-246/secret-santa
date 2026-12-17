@@ -1,0 +1,105 @@
+# CLAUDE.md: Secret Santa, Sorted (Winter Hacks 2026)
+
+
+Claude Code reads this file at the start of every session. Keep it current: when a decision changes, update this file in the same commit.
+
+## The event
+- Winter Hacks by WeMakeDevs x AWS. Online. Theme: winter and the festive season.
+- Runs Thu 17 Dec 2026, 8:00 AM IST to Sun 20 Dec 2026, midnight IST (form closes at midnight). There are no event days after 20 Dec.
+- Team deadline: submit by Sun 20 Dec, 8:00 PM IST. Code freeze 2:00 PM IST.
+- No project code may exist before Thu 17 Dec, 8:00 AM IST. Git history must match the event dates. Commit small and often.
+- Submission: public GitHub repo, demo video under 3 minutes on YouTube (public or unlisted) that visibly shows AWS working, and a writeup (problem, build, where AWS fits, AI tools used).
+- Judged on: idea and impact this season; built on AWS (mandatory to win); design and usability for someone outside the team; execution ("one feature that works beats five that almost do"); demo video.
+- Credit every third-party library, template, font and icon in README.md. List every AI tool in docs/ai-tools.md. Claude Code is one of them.
+
+## Team (two people)
+- Ishan: captain. Owns everything except the React screens and the video recording: repo, AWS, SAM template, every Lambda, the draw algorithm, tests, deploys, README, writeup, submission. Works in this repo with Claude Code.
+- Harshita: React screens in /frontend (branch harshita/screens, pull requests to main), and records and edits the demo video. Beginner. She gets AWS values (API URL, Cognito ids) from Ishan, never AWS keys.
+
+## The app
+A Secret Santa organiser for friend groups spread across cities. An organiser creates a group (name, budget in rupees, exchange date) and shares an invite link. Members sign in, join and write a private wishlist. The organiser marks off-limits pairs (a couple, siblings) and presses Draw. A Lambda computes a valid draw. Each member then sees only who they are gifting and that person's wishlist, never anyone else's pairing.
+
+Flow: create group -> invite link -> join + wishlist -> off-limits pairs -> draw -> my match.
+
+## Stack (region ap-south-1, Mumbai)
+- Infra as code: AWS SAM, one backend/template.yaml, deployed with `sam build && sam deploy`. Stack name `secret-santa`.
+- Frontend: React (Vite) in /frontend, hosted on AWS Amplify Hosting, connected to the GitHub repo (main branch, app root frontend). Set up in the console, not in SAM.
+- Sign-in: Amazon Cognito user pool + app client (email sign-in, no client secret), defined in the SAM template. The frontend uses aws-amplify v6 with the Authenticator UI.
+- API: API Gateway HTTP API (AWS::Serverless::HttpApi) with a Cognito JWT authorizer as the default authorizer, and CORS for the Amplify domain and http://localhost:5173 with the Authorization and Content-Type headers.
+- Logic: AWS Lambda, Node.js 22 (nodejs22.x), ES modules (.mjs), AWS SDK v3 with @aws-sdk/lib-dynamodb DynamoDBDocumentClient. One function per route. Use SAM policy templates (DynamoDBReadPolicy, DynamoDBCrudPolicy) scoped to the table.
+- Data: one DynamoDB table, on-demand billing.
+- Logs: CloudWatch (automatic). Shown in the demo video.
+- Stretch, only if the full flow works on the live link by Sat 19 Dec, 12:00 PM IST: "Gift ideas" with Amazon Bedrock (one Lambda, short prompt from the giftee's wishlist and the budget). Polly is cut.
+
+## API contract (do not change without telling Ishan and updating this file)
+Every route needs the Cognito ID token in the Authorization header. The caller's id comes from event.requestContext.authorizer.jwt.claims.sub, never from the body. Errors are {"error": "message"} with 400, 403, 404, 409 or 422.
+
+| Route | Lambda | Who | Body | Returns |
+|---|---|---|---|---|
+| POST /groups | createGroup | signed in, becomes organiser and member | {name, budget, exchangeDate, displayName} | {groupId, inviteCode} |
+| POST /join | joinGroup | signed in | {inviteCode, displayName} | {groupId}; 409 if already a member or group already drawn |
+| GET /groups | listMyGroups | signed in | none | [{groupId, name, isOrganiser}] |
+| GET /groups/{id} | getGroup | members | none | {name, budget, exchangeDate, status: "open"\|"drawn", isOrganiser, members: [{userId, displayName, hasWishlist}], exclusions (organiser only)} |
+| PUT /groups/{id}/wishlist | saveWishlist | members | {items: [string], note} | {ok: true} |
+| POST /groups/{id}/exclusions | addExclusion | organiser | {a, b} | {ok: true} |
+| POST /groups/{id}/draw | runDraw | organiser, 3+ members | none | {status: "drawn"}; 409 if drawn; 422 if no valid draw |
+| GET /groups/{id}/my-match | getMyMatch | members | none | {giftee: {displayName, wishlist: {items, note}}, budget, exchangeDate}; 404 before the draw |
+
+## DynamoDB table "SecretSanta"
+String keys PK, SK. Index GSI1 on GSI1PK / GSI1SK (projection ALL) for "my groups".
+- GROUP#<groupId> / META: name, budget, exchangeDate, organiserId, inviteCode, status ("open" | "drawn"), createdAt
+- GROUP#<groupId> / MEMBER#<userId>: displayName, wishlist {items, note}, joinedAt, groupName, isOrganiser, GSI1PK = USER#<userId>, GSI1SK = GROUP#<groupId>
+- GROUP#<groupId> / EXCL#<a>#<b>: a, b (ids sorted so a pair is stored once)
+- GROUP#<groupId> / MATCH#<santaId>: gifteeId
+- INVITE#<code> / INVITE: groupId
+
+## The draw (backend/lib/draw.mjs)
+- `draw(memberIds, exclusions, randomInt = crypto.randomInt)` returns {santaId: gifteeId}. Pure function, no AWS code.
+- Fewer than 3 members: throw an error with code NOT_ENOUGH_MEMBERS.
+- Fisher-Yates shuffle with crypto.randomInt, then one circle (each gives to the next, last gives to first). If any pair is excluded in either direction, reshuffle. After 1000 attempts throw code IMPOSSIBLE (the API returns 422).
+- Tests in backend/lib/draw.test.mjs with node:test: no self-gifting, giftees are a permutation, no excluded pair either way (1000 runs, 3 to 20 members), NOT_ENOUGH_MEMBERS, IMPOSSIBLE, single circle, repeatable with an injected random function. Run with `node --test backend/lib`.
+- runDraw: load MEMBER# and EXCL# items, call draw(), then write every MATCH# item and set META status to "drawn" in TransactWriteItems, conditional on status = "open" (max 100 items per transaction, fine for groups up to 99). Never log who drew whom; log counts only.
+- getMyMatch reads only MATCH#<callerId>, then the giftee's MEMBER# item and META.
+
+## Repo layout
+```
+secret-santa-sorted/
+  CLAUDE.md                this file
+  README.md
+  frontend/                React (Vite), Harshita
+  backend/
+    template.yaml          SAM: table, user pool, client, HTTP API, functions
+    samconfig.toml         region ap-south-1, stack secret-santa
+    functions/<name>/index.mjs
+    lib/                   http.mjs, auth.mjs, db.mjs, draw.mjs, draw.test.mjs
+    scripts/smoke.sh       curl checks against the deployed API
+  docs/                    PROGRESS.md, draw.md, ai-tools.md, writeup.md, video-script.md
+```
+Shared code in backend/lib is reached from each function. Use SAM esbuild builds (Metadata BuildMethod: esbuild, Format: esm, OutExtension .js=.mjs) or put lib inside a Lambda layer; pick esbuild unless it fights back.
+
+## Working rules for Claude Code
+- Never read, print or ask for AWS access keys, ~/.aws/credentials, .env files or Cognito passwords. Use the existing AWS CLI profile. If a command needs a secret, stop and tell Ishan.
+- Never commit .env, samconfig secrets, keys or tokens. .gitignore has .env, .aws-sam/, node_modules/ from the first commit.
+- Ask before anything that deletes AWS resources, changes IAM outside the SAM template, or force-pushes.
+- Prefer simple, working code over clever code. Whole files, not fragments.
+- After each backend change: run `node --test backend/lib`, `sam validate --lint`, deploy, then the matching line of scripts/smoke.sh. Report the status code you got.
+- When something fails, read the CloudWatch logs (`sam logs -n <Function> --stack-name secret-santa --tail`) before guessing.
+- Ishan is learning Node.js backend and AWS. When you introduce a new AWS idea, explain it in two or three plain sentences.
+- Anything that will take more than 2 hours: say so and offer a smaller cut.
+- At the end of each working session, update docs/PROGRESS.md (see below) and commit.
+
+## docs/PROGRESS.md (the sync log)
+Ishan keeps a Claude project chat for planning. This file is how the two stay in sync. At the end of each day append:
+```
+## <date> end of day
+Done: ...
+Live: API URL, Amplify URL, which routes return 2xx on smoke test
+Broken or skipped: ...
+Decisions changed: ... (also updated in CLAUDE.md)
+Tomorrow first: ...
+Harshita needs: ...
+```
+Ishan pastes that block into the project chat. Decisions made in the project chat come back here as edits to this file.
+
+## Current status
+Update this line each day: (not started, code begins Thu 17 Dec 8:00 AM IST)
