@@ -17,7 +17,7 @@ Work in progress. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Run the backend tests
 ```
-node --test backend/lib
+node --test "backend/lib/*.test.mjs"
 ```
 
 ## Deploy the backend

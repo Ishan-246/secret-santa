@@ -57,7 +57,7 @@ String keys PK, SK. Index GSI1 on GSI1PK / GSI1SK (projection ALL) for "my group
 - `draw(memberIds, exclusions, randomInt = crypto.randomInt)` returns {santaId: gifteeId}. Pure function, no AWS code.
 - Fewer than 3 members: throw an error with code NOT_ENOUGH_MEMBERS.
 - Fisher-Yates shuffle with crypto.randomInt, then one circle (each gives to the next, last gives to first). If any pair is excluded in either direction, reshuffle. After 1000 attempts throw code IMPOSSIBLE (the API returns 422).
-- Tests in backend/lib/draw.test.mjs with node:test: no self-gifting, giftees are a permutation, no excluded pair either way (1000 runs, 3 to 20 members), NOT_ENOUGH_MEMBERS, IMPOSSIBLE, single circle, repeatable with an injected random function. Run with `node --test backend/lib`.
+- Tests in backend/lib/draw.test.mjs with node:test: no self-gifting, giftees are a permutation, no excluded pair either way (1000 runs, 3 to 20 members), NOT_ENOUGH_MEMBERS, IMPOSSIBLE, single circle, repeatable with an injected random function. Run with `node --test "backend/lib/*.test.mjs"` (quoted glob; Node 22+ will not search a bare folder).
 - runDraw: load MEMBER# and EXCL# items, call draw(), then write every MATCH# item and set META status to "drawn" in TransactWriteItems, conditional on status = "open" (max 100 items per transaction, fine for groups up to 99). Never log who drew whom; log counts only.
 - getMyMatch reads only MATCH#<callerId>, then the giftee's MEMBER# item and META.
 
@@ -82,7 +82,7 @@ Shared code in backend/lib is reached from each function. Use SAM esbuild builds
 - Never commit .env, samconfig secrets, keys or tokens. .gitignore has .env, .aws-sam/, node_modules/ from the first commit.
 - Ask before anything that deletes AWS resources, changes IAM outside the SAM template, or force-pushes.
 - Prefer simple, working code over clever code. Whole files, not fragments.
-- After each backend change: run `node --test backend/lib`, `sam validate --lint`, deploy, then the matching line of scripts/smoke.sh. Report the status code you got.
+- After each backend change: run `node --test "backend/lib/*.test.mjs"`, `sam validate --lint`, deploy, then the matching line of scripts/smoke.sh. Report the status code you got.
 - When something fails, read the CloudWatch logs (`sam logs -n <Function> --stack-name secret-santa --tail`) before guessing.
 - Ishan is learning Node.js backend and AWS. When you introduce a new AWS idea, explain it in two or three plain sentences.
 - Anything that will take more than 2 hours: say so and offer a smaller cut.
