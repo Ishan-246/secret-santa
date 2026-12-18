@@ -1,4 +1,5 @@
 // SCREEN 4 - Join (route "/join/:code")
+// LIVE: calls POST /join on the real API.
 
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
@@ -45,14 +46,18 @@ export default function Join() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Harshita"
+            autoComplete="off"
           />
         </div>
 
-        <p className="hint" style={{ marginBottom: 14 }}>
-          Invite code: <span className="code" style={{ fontSize: '0.95rem' }}>{code}</span>
-        </p>
+        <div className="field" style={{ marginBottom: 0 }}>
+          <label>Invite code</label>
+          <p className="code" style={{ marginBottom: 0 }}>{code}</p>
+        </div>
 
-        <button className="btn btn-go" type="submit" disabled={joining}>
+        <hr className="perf" />
+
+        <button className="btn btn-go" type="submit" disabled={joining || !displayName.trim()}>
           {joining ? 'Joining...' : 'Join this group'}
         </button>
       </form>

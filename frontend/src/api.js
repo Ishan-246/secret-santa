@@ -1,14 +1,15 @@
 // The ONLY file that talks to data.
 //
-// LIVE ON AWS (real calls):  POST /groups   (create group)
-// STILL FAKE (from fakeData.js): my groups, join, group page, wishlist,
+// LIVE ON AWS (real calls):  POST /groups  (create group)
+//                            POST /join    (join with an invite code)
+// STILL FAKE (from fakeData.js): my groups, group page, wishlist,
 //   off-limits pairs, draw, my match.
 //
 // As Ishan turns each route on, move that function from the FAKE section
 // to the REAL section below. No screen needs to change either way.
 
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { store, FAKE_USER_ID, findGroupByInviteCode } from './fakeData.js'
+import { store, FAKE_USER_ID } from './fakeData.js'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -98,6 +99,28 @@ export async function createGroup({ name, budget, exchangeDate, displayName }) {
   return result
 }
 
+// POST /join  -- LIVE
+export async function joinGroup({ inviteCode, displayName }) {
+  const name = (displayName || '').trim()
+  if (!name) throw new ApiError(400, 'Please enter your name')
+
+  try {
+    return await request('POST', '/join', {
+      inviteCode: String(inviteCode || '').trim(),
+      displayName: name,
+    })
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (err.status === 404) throw new ApiError(404, "That invite code doesn't exist")
+      if (err.status === 409) {
+        throw new ApiError(409, "You're already in this group, or names have already been drawn")
+      }
+      if (err.status === 400) throw new ApiError(400, 'Please enter your name')
+    }
+    throw err
+  }
+}
+
 // ---------------------------------------------------------------- fake, for now
 
 function mustGetGroup(groupId) {
@@ -127,19 +150,6 @@ export async function getMyGroups() {
       name: g.name,
       isOrganiser: g.organiserId === me(),
     }))
-}
-
-// POST /join
-export async function joinGroup({ inviteCode, displayName }) {
-  await wait()
-  if (!displayName) throw new ApiError(400, 'Please enter a display name.')
-  const group = findGroupByInviteCode(inviteCode)
-  if (!group) throw new ApiError(404, 'That invite link is not valid.')
-  if (group.status === 'drawn' || group.members.some((m) => m.userId === me())) {
-    throw new ApiError(409, 'You are already in this group, or names have already been drawn.')
-  }
-  group.members.push({ userId: me(), displayName, wishlist: { items: [], note: '' } })
-  return { groupId: group.groupId }
 }
 
 // GET /groups/{id}
