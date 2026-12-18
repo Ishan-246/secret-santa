@@ -102,4 +102,4 @@ Harshita needs: ...
 Ishan pastes that block into the project chat. Decisions made in the project chat come back here as edits to this file.
 
 ## Current status
-Update this line each day: (not started, code begins Thu 17 Dec 8:00 AM IST)
+Update this line each day: Fri 18 Dec: all 8 routes live in ap-southeast-2 and passing smoke tests; next: Amplify Hosting + CORS, inviteCode decision.
