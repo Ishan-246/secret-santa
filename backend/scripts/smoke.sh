@@ -225,6 +225,15 @@ if run addExclusion; then
   check "addExclusion unknown group -> 404" 404 1 POST "/groups/$NO_SUCH_GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
 fi
 
+if run getMyMatch; then
+  # Before the draw. The after-draw checks are in the runDraw section.
+  new_group "Smoke Match"
+  join 2 "$CODE"
+  check "getMyMatch before draw -> 404" 404 2 GET "/groups/$GROUP/my-match"
+  check "getMyMatch non-member -> 404" 404 3 GET "/groups/$GROUP/my-match"
+  check "getMyMatch not a group id -> 404" 404 1 GET "/groups/not-a-group/my-match"
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES check(s) failed"
