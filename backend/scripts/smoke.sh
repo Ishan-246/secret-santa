@@ -171,6 +171,20 @@ if run joinGroup; then
   check "joinGroup no displayName -> 400" 400 2 POST /join "{\"inviteCode\":\"$CODE\"}"
 fi
 
+if run listMyGroups; then
+  new_group "Smoke List"
+  join 2 "$CODE"
+  check "listMyGroups organiser" 200 1 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke List\",\"isOrganiser\":true}"
+  check "listMyGroups member" 200 2 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke List\",\"isOrganiser\":false}"
+  call 3 GET /groups
+  if [ "$STATUS" = 200 ] && ! grep -qF "$GROUP" "$BODY_FILE"; then
+    echo "PASS listMyGroups non-member does not see the group: 200"
+  else
+    echo "FAIL listMyGroups non-member: got $STATUS, or the group is listed"
+    FAILURES=$((FAILURES + 1))
+  fi
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES check(s) failed"
