@@ -23,6 +23,7 @@ export default function GroupPage() {
   const [pairA, setPairA] = useState('')
   const [pairB, setPairB] = useState('')
   const [pairError, setPairError] = useState('')
+  const [pairSaving, setPairSaving] = useState(false)
 
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -64,6 +65,7 @@ export default function GroupPage() {
 
   async function onAddPair() {
     setPairError('')
+    setPairSaving(true)
     try {
       await addExclusion(id, { a: pairA, b: pairB })
       setPairA('')
@@ -71,6 +73,8 @@ export default function GroupPage() {
       await load()
     } catch (err) {
       setPairError(err.message)
+    } finally {
+      setPairSaving(false)
     }
   }
 
@@ -245,8 +249,13 @@ export default function GroupPage() {
                 ))}
               </select>
             </div>
-            <button className="btn" type="button" onClick={onAddPair} disabled={!pairA || !pairB}>
-              Add pair
+            <button
+              className="btn"
+              type="button"
+              onClick={onAddPair}
+              disabled={pairSaving || !pairA || !pairB}
+            >
+              {pairSaving ? 'Adding...' : 'Add pair'}
             </button>
           </div>
 
