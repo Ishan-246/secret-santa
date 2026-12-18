@@ -45,7 +45,7 @@ export default function CreateGroup() {
       <>
         <Link className="crumb" to="/">All my groups</Link>
         <p className="eyebrow">Group created</p>
-        <h1>Now share the invite</h1>
+        <h1>Now share the <em>invite</em></h1>
         <p className="lede">Anyone with this link can join and write a wishlist.</p>
 
         <div className="tag" style={{ marginBottom: 26 }}>
@@ -69,7 +69,7 @@ export default function CreateGroup() {
     <>
       <Link className="crumb" to="/">All my groups</Link>
       <p className="eyebrow">New group</p>
-      <h1>Set up the exchange</h1>
+      <h1>Set up the <em>exchange</em></h1>
       <p className="lede">You will be the organiser, and a member too.</p>
 
       {error && <div className="notice notice-bad">{error}</div>}

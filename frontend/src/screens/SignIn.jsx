@@ -3,14 +3,18 @@
 // wrapped in Amplify's ready-made <Authenticator> instead, which handles
 // email sign-up, the emailed code and sign-in by itself.
 
+import { SantaScene } from '../art.jsx'
+
 export default function SignIn({ onSignIn }) {
   return (
     <>
       <p className="eyebrow">Step one</p>
-      <h1>Sign in to sort your Secret Santa</h1>
+      <h1>Sign in to sort your <em>Secret Santa</em></h1>
       <p className="lede">
         One organiser, one invite link, no one drawing their own partner.
       </p>
+
+      <SantaScene />
 
       <div className="sheet">
         <h2>Sign in</h2>

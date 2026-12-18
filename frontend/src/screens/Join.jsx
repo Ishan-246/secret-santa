@@ -29,7 +29,7 @@ export default function Join() {
     <>
       <Link className="crumb" to="/">All my groups</Link>
       <p className="eyebrow">You are invited</p>
-      <h1>Join the gift exchange</h1>
+      <h1>Join the <em>gift exchange</em></h1>
       <p className="lede">
         Pick the name your friends will recognise, then join. You can write your
         wishlist on the next screen.

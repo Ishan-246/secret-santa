@@ -25,7 +25,7 @@ export default function MyGroups() {
   return (
     <>
       <p className="eyebrow">Your groups</p>
-      <h1>Who are you gifting this year?</h1>
+      <h1>Who are you <em>gifting</em> this year?</h1>
 
       <div className="btn-row" style={{ marginBottom: 26 }}>
         <Link className="btn btn-go" to="/new">Create a group</Link>
