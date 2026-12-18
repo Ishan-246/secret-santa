@@ -1,13 +1,16 @@
 // The ONLY file that talks to data.
 //
-// RIGHT NOW: it serves made-up data from fakeData.js so every screen can be
-// built and clicked through without the backend.
+// LIVE ON AWS (real calls):  POST /groups   (create group)
+// STILL FAKE (from fakeData.js): my groups, join, group page, wishlist,
+//   off-limits pairs, draw, my match.
 //
-// WHEN ISHAN'S API IS LIVE: replace the body of each function with a real
-// fetch call. The shapes returned here are already exactly what the API
-// returns (see the contract in CLAUDE.md), so no screen needs to change.
+// As Ishan turns each route on, move that function from the FAKE section
+// to the REAL section below. No screen needs to change either way.
 
+import { fetchAuthSession } from 'aws-amplify/auth'
 import { store, FAKE_USER_ID, findGroupByInviteCode } from './fakeData.js'
+
+const API_URL = import.meta.env.VITE_API_URL
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -21,6 +24,81 @@ const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 function me() {
   return FAKE_USER_ID
 }
+
+// ---------------------------------------------------------------- real API
+
+async function idToken() {
+  const session = await fetchAuthSession()
+  const token = session?.tokens?.idToken?.toString()
+  if (!token) throw new ApiError(401, 'You are signed out. Please sign in again.')
+  return token
+}
+
+async function request(method, path, body) {
+  const token = await idToken()
+
+  let response
+  try {
+    response = await fetch(API_URL + path, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'Could not reach the server. Check your connection.')
+  }
+
+  const text = await response.text()
+  let data = {}
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = {}
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, data.error || `Request failed (${response.status}).`)
+  }
+  return data
+}
+
+// POST /groups  -- LIVE
+export async function createGroup({ name, budget, exchangeDate, displayName }) {
+  if (!name || !displayName) throw new ApiError(400, 'Please fill in every field.')
+  if (!(Number(budget) > 0)) throw new ApiError(400, 'Budget must be more than zero.')
+  if (!exchangeDate) throw new ApiError(400, 'Please pick an exchange date.')
+
+  const result = await request('POST', '/groups', {
+    name,
+    budget: Number(budget),
+    exchangeDate,
+    displayName,
+  })
+
+  // Mirror it into the fake store so the screens that are still on fake data
+  // can show the group you just made. Remove this once GET /groups is live.
+  store.groups[result.groupId] = {
+    groupId: result.groupId,
+    name,
+    budget: Number(budget),
+    exchangeDate,
+    status: 'open',
+    organiserId: me(),
+    inviteCode: result.inviteCode,
+    members: [{ userId: me(), displayName, wishlist: { items: [], note: '' } }],
+    exclusions: [],
+    matches: {},
+  }
+
+  return result
+}
+
+// ---------------------------------------------------------------- fake, for now
 
 function mustGetGroup(groupId) {
   const group = store.groups[groupId]
@@ -51,30 +129,6 @@ export async function getMyGroups() {
     }))
 }
 
-// POST /groups
-export async function createGroup({ name, budget, exchangeDate, displayName }) {
-  await wait()
-  if (!name || !displayName) throw new ApiError(400, 'Please fill in every field.')
-  if (!(Number(budget) > 0)) throw new ApiError(400, 'Budget must be more than zero.')
-  if (!exchangeDate) throw new ApiError(400, 'Please pick an exchange date.')
-
-  const groupId = 'g' + (Object.keys(store.groups).length + 1) + Date.now().toString().slice(-3)
-  const inviteCode = Math.random().toString(36).slice(2, 8).toUpperCase()
-  store.groups[groupId] = {
-    groupId,
-    name,
-    budget: Number(budget),
-    exchangeDate,
-    status: 'open',
-    organiserId: me(),
-    inviteCode,
-    members: [{ userId: me(), displayName, wishlist: { items: [], note: '' } }],
-    exclusions: [],
-    matches: {},
-  }
-  return { groupId, inviteCode }
-}
-
 // POST /join
 export async function joinGroup({ inviteCode, displayName }) {
   await wait()
@@ -102,8 +156,6 @@ export async function getGroup(groupId) {
     isOrganiser,
     members: group.members.map(publicMember),
     exclusions: isOrganiser ? group.exclusions : undefined,
-    // NOTE: not in Ishan's contract yet. Ask him to return the caller's own
-    // wishlist here, otherwise the editor cannot show what you saved before.
     myWishlist: mine ? mine.wishlist : undefined,
   }
 }

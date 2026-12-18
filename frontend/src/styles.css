@@ -511,3 +511,40 @@ h2 {
   box-shadow: var(--soft);
   margin-bottom: 22px;
 }
+
+/* ---------- Amplify sign-in, restyled to match ---------- */
+
+[data-amplify-authenticator] {
+  --amplify-fonts-default-variable: var(--sans);
+  --amplify-fonts-default-static: var(--sans);
+  --amplify-colors-brand-primary-10: var(--green-tint);
+  --amplify-colors-brand-primary-80: var(--green);
+  --amplify-colors-brand-primary-90: var(--green-dark);
+  --amplify-colors-brand-primary-100: var(--green-dark);
+  --amplify-colors-font-interactive: var(--green);
+  --amplify-colors-font-hover: var(--green-dark);
+  --amplify-components-button-primary-background-color: var(--green);
+  --amplify-components-button-primary-hover-background-color: var(--green-dark);
+  --amplify-components-button-link-color: var(--green);
+  --amplify-components-tabs-item-active-color: var(--green);
+  --amplify-components-tabs-item-active-border-color: var(--green);
+  --amplify-components-tabs-item-focus-color: var(--green);
+  --amplify-components-authenticator-router-background-color: var(--card);
+  --amplify-components-authenticator-router-border-color: rgba(141, 94, 60, 0.18);
+  --amplify-components-fieldcontrol-border-color: rgba(141, 94, 60, 0.25);
+  --amplify-components-fieldcontrol-focus-border-color: var(--green);
+  --amplify-radii-small: 10px;
+  --amplify-radii-medium: 12px;
+  --amplify-radii-large: 16px;
+  --amplify-components-authenticator-max-width: 680px;
+  padding: 26px 18px 70px;
+}
+
+[data-amplify-authenticator] [data-amplify-router] {
+  box-shadow: var(--soft);
+  border-radius: var(--r);
+}
+
+.signin-head { padding: 0 2px 22px; }
+.signin-head h1 { margin-top: 0; }
+.signin-head .hero-art { margin-bottom: 0; }

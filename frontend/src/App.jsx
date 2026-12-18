@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { Routes, Route, Link } from 'react-router-dom'
-import { FairyLights } from './art.jsx'
-import SignIn from './screens/SignIn.jsx'
+import { Authenticator } from '@aws-amplify/ui-react'
+import '@aws-amplify/ui-react/styles.css'
+import { FairyLights, SantaScene } from './art.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -32,45 +32,49 @@ function NotFound() {
   )
 }
 
-export default function App() {
-  // FRIDAY: delete this state and wrap the whole app in Amplify's
-  // <Authenticator> instead. SignIn.jsx goes away at the same time.
-  const [signedIn, setSignedIn] = useState(false)
-
+// Shown above Amplify's sign-in card, so the artwork is the first thing people see.
+function SignInHeader() {
   return (
-    <>
-      <header className="masthead">
-        <div className="masthead-in">
-          <Crest />
-          <span className="brand">
-            <Link className="wordmark" to="/">
-              Secret Santa, <em>Sorted</em>
-            </Link>
-            <span className="tagline">Gift exchanges, without the chaos</span>
-          </span>
-          {signedIn ? (
-            <button className="signout" onClick={() => setSignedIn(false)}>Sign out</button>
-          ) : (
-            <span className="masthead-note">Winter Hacks 2026</span>
-          )}
-        </div>
-        <FairyLights />
-      </header>
+    <div className="signin-head">
+      <p className="eyebrow">Step one</p>
+      <h1>Sign in to sort your <em>Secret Santa</em></h1>
+      <p className="lede">One organiser, one invite link, no one drawing their own partner.</p>
+      <SantaScene />
+    </div>
+  )
+}
 
-      <main className="main">
-        {!signedIn ? (
-          <SignIn onSignIn={() => setSignedIn(true)} />
-        ) : (
-          <Routes>
-            <Route path="/" element={<MyGroups />} />
-            <Route path="/new" element={<CreateGroup />} />
-            <Route path="/join/:code" element={<Join />} />
-            <Route path="/groups/:id" element={<GroupPage />} />
-            <Route path="/groups/:id/match" element={<MyMatch />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        )}
-      </main>
-    </>
+export default function App() {
+  return (
+    <Authenticator components={{ Header: SignInHeader }} loginMechanisms={['email']}>
+      {({ signOut }) => (
+        <>
+          <header className="masthead">
+            <div className="masthead-in">
+              <Crest />
+              <span className="brand">
+                <Link className="wordmark" to="/">
+                  Secret Santa, <em>Sorted</em>
+                </Link>
+                <span className="tagline">Gift exchanges, without the chaos</span>
+              </span>
+              <button className="signout" onClick={signOut}>Sign out</button>
+            </div>
+            <FairyLights />
+          </header>
+
+          <main className="main">
+            <Routes>
+              <Route path="/" element={<MyGroups />} />
+              <Route path="/new" element={<CreateGroup />} />
+              <Route path="/join/:code" element={<Join />} />
+              <Route path="/groups/:id" element={<GroupPage />} />
+              <Route path="/groups/:id/match" element={<MyMatch />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </main>
+        </>
+      )}
+    </Authenticator>
   )
 }
