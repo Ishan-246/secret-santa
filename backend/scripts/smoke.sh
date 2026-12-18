@@ -246,14 +246,16 @@ if run runDraw; then
   join 3 "$CODE"
   must 200 2 PUT "/groups/$GROUP/wishlist" '{"items":["Smoke 2 wants socks"],"note":"blue"}'
   login 1; login 2; login 3
+  check "getMyMatch organiser before draw -> 404" 404 1 GET "/groups/$GROUP/my-match"
   check "runDraw not organiser -> 403" 403 2 POST "/groups/$GROUP/draw"
+  check "status still open after 403" 200 1 GET "/groups/$GROUP" '"status":"open"'
   check "runDraw" 200 1 POST "/groups/$GROUP/draw" '"status":"drawn"'
-  check "runDraw again -> 409" 409 1 POST "/groups/$GROUP/draw"
   check "getGroup shows drawn" 200 2 GET "/groups/$GROUP" '"status":"drawn"'
   check "addExclusion after draw -> 409" 409 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
 
   # Each member gets exactly one giftee, never themselves, all different.
   giftees=""
+  first_draw=""
   for n in 1 2 3; do
     own="Smoke $n"; [ "$n" = 1 ] && own="Smoke One"
     check "getMyMatch user $n after draw" 200 "$n" GET "/groups/$GROUP/my-match" '"budget":500'
@@ -267,6 +269,7 @@ if run runDraw; then
       FAILURES=$((FAILURES + 1))
     fi
     giftees="$giftees$name"$'\n'
+    first_draw="$first_draw$n=$name;"
   done
   if [ "$(printf '%s' "$giftees" | sort -u | grep -c .)" = 3 ]; then
     echo "PASS three different giftees"
@@ -275,10 +278,28 @@ if run runDraw; then
     FAILURES=$((FAILURES + 1))
   fi
 
-  # Not enough members: 422.
+  # Drawing twice must not redraw: 409, 403 for others, and every match unchanged.
+  check "runDraw twice -> 409" 409 1 POST "/groups/$GROUP/draw"
+  check "runDraw third time -> 409" 409 1 POST "/groups/$GROUP/draw"
+  check "runDraw by member after draw -> 403" 403 3 POST "/groups/$GROUP/draw"
+  second_draw=""
+  for n in 1 2 3; do
+    must 200 "$n" GET "/groups/$GROUP/my-match"
+    second_draw="$second_draw$n=$(field giftee.displayName);"
+  done
+  if [ "$first_draw" = "$second_draw" ]; then
+    echo "PASS matches unchanged after drawing twice"
+  else
+    echo "FAIL matches changed after a second draw attempt"
+    FAILURES=$((FAILURES + 1))
+  fi
+
+  # Not enough members: 422. User 3 is not in this group: 403.
   new_group "Smoke Draw Two"
   join 2 "$CODE"
+  check "runDraw by non-member -> 403" 403 3 POST "/groups/$GROUP/draw"
   check "runDraw with 2 members -> 422" 422 1 POST "/groups/$GROUP/draw"
+  check "getMyMatch after 422 (too few) -> 404" 404 1 GET "/groups/$GROUP/my-match"
 
   # Impossible: with 3 people in one circle, any off-limits pair blocks every draw.
   new_group "Smoke Draw Impossible"
@@ -287,7 +308,45 @@ if run runDraw; then
   must 200 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
   check "runDraw impossible -> 422" 422 1 POST "/groups/$GROUP/draw"
   check "status still open after 422" 200 1 GET "/groups/$GROUP" '"status":"open"'
+  check "getMyMatch after 422 (impossible) -> 404" 404 2 GET "/groups/$GROUP/my-match"
   check "runDraw unknown group -> 404" 404 1 POST "/groups/$NO_SUCH_GROUP/draw"
+fi
+
+if run emptyWishlist; then
+  new_group "Smoke Empty Wishlist"
+  join 2 "$CODE"
+  join 3 "$CODE"
+  W="/groups/$GROUP/wishlist"
+  EMPTY='"myWishlist":{"items":[],"note":""}'
+
+  check "fresh member has empty myWishlist" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "fresh member hasWishlist false" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":false'
+  check "save empty items + empty note" 200 2 PUT "$W" '{"items":[],"note":""}' '"ok":true'
+  check "  -> myWishlist empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "save items without note" 200 2 PUT "$W" '{"items":[]}'
+  check "  -> note defaults to empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "save only blank items and spaces note" 200 2 PUT "$W" '{"items":["","   "],"note":"   "}'
+  check "  -> blanks dropped, still empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "  -> hasWishlist still false" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":false'
+  check "save null note" 200 2 PUT "$W" '{"items":[],"note":null}'
+  check "  -> null note stored as empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "save note only" 200 2 PUT "$W" '{"items":[],"note":"Surprise me"}'
+  check "  -> note only counts as a wishlist" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":true'
+  check "save one item" 200 2 PUT "$W" '{"items":["Socks"],"note":""}'
+  check "clear wishlist" 200 2 PUT "$W" '{"items":[],"note":""}'
+  check "  -> cleared hasWishlist false" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":false'
+  check "  -> cleared myWishlist empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "empty body -> 400" 400 2 PUT "$W" ''
+  check "empty object -> 400" 400 2 PUT "$W" '{}'
+  check "items null -> 400" 400 2 PUT "$W" '{"items":null,"note":""}'
+  check "items with a number -> 400" 400 2 PUT "$W" '{"items":[1],"note":""}'
+  check "note a number -> 400" 400 2 PUT "$W" '{"items":[],"note":5}'
+
+  # Nobody has a wishlist: the draw still works and every santa sees an empty one.
+  must 200 1 POST "/groups/$GROUP/draw"
+  for n in 1 2 3; do
+    check "my-match user $n with empty wishlist" 200 "$n" GET "/groups/$GROUP/my-match" '"wishlist":{"items":[],"note":""}'
+  done
 fi
 
 echo
