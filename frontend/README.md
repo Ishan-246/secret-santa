@@ -13,21 +13,24 @@ Opens on http://localhost:5173
 
 ## Environment values
 
-Create a file named `.env` in this folder (it is git-ignored, never commit it).
-Ishan supplies the first three values.
+Create a file named `.env.local` in this folder (it is git-ignored, never commit it).
+Ishan supplies the values.
 
 ```
 VITE_API_URL=
 VITE_USER_POOL_ID=
 VITE_USER_POOL_CLIENT_ID=
-VITE_REGION=ap-south-1
+VITE_AWS_REGION=ap-southeast-2
 ```
 
-Restart `npm run dev` after changing `.env`.
+The stack runs in Sydney (ap-southeast-2), not Mumbai.
+
+Restart `npm run dev` after changing `.env.local`.
 
 ## Where things live
 
-- `src/fakeData.js` - made-up data in the exact shapes the real API returns
-- `src/api.js` - the only file that talks to data; swap fake for real here
+- `src/api.js` - the only file that talks to the API; every screen goes through it
+- `src/art.jsx` - all the Christmas artwork, drawn in SVG (no image files)
+- `src/fakeData.js` - no longer used; kept only as a record of the API shapes
 - `src/screens/` - one file per screen
 - `src/styles.css` - all styling, plain CSS
