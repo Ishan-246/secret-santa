@@ -1,6 +1,7 @@
 // DynamoDB access shared by every Lambda. One table, see CLAUDE.md for the item layout.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { HttpError } from './http.mjs';
 
 export const TABLE = process.env.TABLE_NAME;
 
@@ -25,4 +26,46 @@ export const keys = {
 export async function getItem(key) {
   const res = await ddb.send(new GetCommand({ TableName: TABLE, Key: key }));
   return res.Item;
+}
+
+// All items in a group whose SK starts with prefix (e.g. "MEMBER#"), across pages.
+export async function queryGroup(groupId, prefix) {
+  const items = [];
+  let startKey;
+  do {
+    const res = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        ExpressionAttributeValues: { ':pk': `GROUP#${groupId}`, ':prefix': prefix },
+        ExclusiveStartKey: startKey,
+      }),
+    );
+    items.push(...(res.Items ?? []));
+    startKey = res.LastEvaluatedKey;
+  } while (startKey);
+  return items;
+}
+
+// Loads META and the caller's MEMBER item. 404 if no group, 403 if not a member.
+export async function loadGroupForMember(groupId, userId) {
+  const [meta, member] = await Promise.all([getItem(keys.meta(groupId)), getItem(keys.member(groupId, userId))]);
+  if (!meta) throw new HttpError(404, 'Group not found');
+  if (!member) throw new HttpError(403, 'You are not a member of this group');
+  return { meta, member };
+}
+
+// Loads META and checks the caller is the organiser. 404 if no group, 403 if not organiser.
+export async function loadGroupForOrganiser(groupId, userId) {
+  const meta = await getItem(keys.meta(groupId));
+  if (!meta) throw new HttpError(404, 'Group not found');
+  if (meta.organiserId !== userId) throw new HttpError(403, 'Only the organiser can do this');
+  return meta;
+}
+
+// When a TransactWriteItems fails, DynamoDB says why for each item, in order.
+// Returns e.g. ['None', 'ConditionalCheckFailed'], or [] for other errors.
+export function cancellationCodes(err) {
+  if (err.name !== 'TransactionCanceledException') return [];
+  return (err.CancellationReasons ?? []).map((r) => r.Code);
 }

@@ -7,6 +7,10 @@ Description: Secret Santa, Sorted. Backend for Winter Hacks 2026.
 # function's Metadata block, because SAM does not allow Metadata in Globals.
 Globals:
   Function:
+    # Every function is built from backend/ (so it can import ../../lib);
+    # esbuild writes each bundle as index.mjs.
+    CodeUri: .
+    Handler: index.lambdaHandler
     Runtime: nodejs22.x
     Architectures:
       - arm64
@@ -125,8 +129,6 @@ Resources:
   CreateGroupFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: .
-      Handler: index.lambdaHandler
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table
@@ -150,6 +152,33 @@ Resources:
           - "@aws-sdk/*"
         EntryPoints:
           - functions/createGroup/index.mjs
+
+  JoinGroupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /join
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/joinGroup/index.mjs
 
 Outputs:
   ApiUrl:

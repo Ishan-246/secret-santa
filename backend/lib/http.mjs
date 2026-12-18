@@ -46,10 +46,13 @@ export function requireString(body, field, maxLength) {
   return trimmed;
 }
 
-export function pathParam(event, name) {
-  const value = event.pathParameters?.[name];
-  if (!value) throw new HttpError(400, `Missing path parameter ${name}`);
-  return value;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// The {id} in /groups/{id}/... Anything that is not a group id shape is a 404.
+export function groupIdParam(event) {
+  const id = (event.pathParameters?.id ?? '').toLowerCase();
+  if (!UUID.test(id)) throw new HttpError(404, 'Group not found');
+  return id;
 }
 
 // Wraps a handler: HttpError becomes its status, anything else becomes 500.

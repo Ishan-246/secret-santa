@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # Smoke tests against the deployed API.
 #
-# Usage (from Git Bash, in the repo root):
-#   export SMOKE_EMAIL="test user email"
-#   export SMOKE_PASSWORD="..."      # set it yourself; this script never prints it
-#   bash backend/scripts/smoke.sh                # run every check
-#   bash backend/scripts/smoke.sh createGroup    # run one check
+# Usage (Git Bash, repo root):
+#   bash backend/scripts/smoke.sh               # every check
+#   bash backend/scripts/smoke.sh joinGroup     # one route's checks
 #
-# Needs: aws CLI (profile ishan-dev), curl, node.
-# The test user must already exist in the user pool with a permanent password.
+# Settings, read from this shell's environment or, on Windows, from your user
+# environment variables (so they work from any terminal):
+#   SMOKE_EMAIL     test user 1 (organiser in the tests)
+#   SMOKE_EMAIL_2   test user 2
+#   SMOKE_EMAIL_3   test user 3
+#   SMOKE_PASSWORD  one password shared by the three test users; never printed
+# Each user must exist in the pool with a permanent password.
+#
+# Every section is self-contained: it creates its own fresh groups, so you can
+# run any one section on its own. Needs: aws CLI, curl, node.
 
 set -euo pipefail
 
@@ -17,8 +23,19 @@ REGION="${AWS_REGION:-ap-southeast-2}"
 STACK="${STACK_NAME:-secret-santa}"
 ONLY="${1:-all}"
 
-: "${SMOKE_EMAIL:?Set SMOKE_EMAIL to the test user email}"
-: "${SMOKE_PASSWORD:?Set SMOKE_PASSWORD to the test user password}"
+# ---------- settings and AWS ----------
+
+setting() {
+  local name="$1" value="${!1:-}"
+  if [ -z "$value" ] && command -v powershell.exe >/dev/null 2>&1; then
+    value="$(powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('$name','User')" | tr -d '\r')"
+  fi
+  if [ -z "$value" ]; then
+    echo "Missing setting $name (see the top of this script)" >&2
+    exit 1
+  fi
+  printf '%s' "$value"
+}
 
 aws_() { aws --profile "$PROFILE" --region "$REGION" "$@" | tr -d '\r'; }
 
@@ -30,54 +47,128 @@ output() {
 API_URL="$(output ApiUrl)"
 POOL_ID="$(output UserPoolId)"
 CLIENT_ID="$(output UserPoolClientId)"
+PASSWORD="$(setting SMOKE_PASSWORD)"
 echo "API: $API_URL"
 
-# Build the auth parameters as JSON with node, so the password is never echoed
-# and special characters in it are escaped correctly.
-AUTH_PARAMS="$(node -e 'process.stdout.write(JSON.stringify({USERNAME: process.env.SMOKE_EMAIL, PASSWORD: process.env.SMOKE_PASSWORD}))')"
+# ---------- tokens (fetched only when a check needs that user) ----------
 
-TOKEN="$(aws_ cognito-idp admin-initiate-auth \
-  --user-pool-id "$POOL_ID" --client-id "$CLIENT_ID" \
-  --auth-flow ADMIN_USER_PASSWORD_AUTH \
-  --auth-parameters "$AUTH_PARAMS" \
-  --query 'AuthenticationResult.IdToken' --output text)"
-unset AUTH_PARAMS
+TOKEN_1="" TOKEN_2="" TOKEN_3=""
+USER_1="" USER_2="" USER_3=""
 
-if [ -z "$TOKEN" ] || [ "$TOKEN" = "None" ]; then
-  echo "Could not get an ID token. Is the user's password permanent? (admin-set-user-password --permanent)" >&2
-  exit 1
-fi
-echo "Signed in as test user (token not shown)"
+# Builds the auth parameters with node so the password is never echoed and
+# special characters are escaped.
+login() {
+  local n="$1" email_var="SMOKE_EMAIL" token_var="TOKEN_$1" user_var="USER_$1"
+  [ -n "${!token_var}" ] && return 0
+  [ "$n" != 1 ] && email_var="SMOKE_EMAIL_$n"
+  local email params token
+  email="$(setting "$email_var")"
+  params="$(SMOKE_U="$email" SMOKE_P="$PASSWORD" node -e 'process.stdout.write(JSON.stringify({USERNAME: process.env.SMOKE_U, PASSWORD: process.env.SMOKE_P}))')"
+  token="$(aws_ cognito-idp admin-initiate-auth --user-pool-id "$POOL_ID" --client-id "$CLIENT_ID" \
+    --auth-flow ADMIN_USER_PASSWORD_AUTH --auth-parameters "$params" \
+    --query 'AuthenticationResult.IdToken' --output text)"
+  if [ -z "$token" ] || [ "$token" = "None" ]; then
+    echo "Could not sign in test user $n. Is the password permanent? (admin-set-user-password --permanent)" >&2
+    exit 1
+  fi
+  printf -v "$token_var" '%s' "$token"
+  printf -v "$user_var" '%s' "$(node -e 'const p=process.argv[1].split(".")[1]; process.stdout.write(JSON.parse(Buffer.from(p,"base64url")).sub)' "$token")"
+}
+
+# ---------- HTTP ----------
 
 BODY_FILE="$(mktemp)"
 trap 'rm -f "$BODY_FILE"' EXIT
 FAILURES=0
+STATUS=""
 
-# check <label> <expected status> <method> <path> [json body] [noauth]
-check() {
-  local label="$1" expected="$2" method="$3" path="$4" body="${5:-}" noauth="${6:-}"
+# call <user 1|2|3|none|bad> <method> <path> [json body]  -> sets STATUS, body in BODY_FILE
+call() {
+  local who="$1" method="$2" path="$3" body="${4:-}"
   local args=(-s -o "$BODY_FILE" -w '%{http_code}' -X "$method" "$API_URL$path")
-  [ -z "$noauth" ] && args+=(-H "Authorization: $TOKEN")
-  [ -n "$body" ] && args+=(-H 'Content-Type: application/json' --data "$body")
-  local status
-  status="$(curl "${args[@]}")"
-  if [ "$status" = "$expected" ]; then
-    echo "PASS $label: $status $(cat "$BODY_FILE")"
-  else
-    echo "FAIL $label: got $status, expected $expected: $(cat "$BODY_FILE")"
+  if [ "$who" = bad ]; then
+    args+=(-H "Authorization: not-a-real-token")
+  elif [ "$who" != none ]; then
+    login "$who"
+    local token_var="TOKEN_$who"
+    args+=(-H "Authorization: ${!token_var}")
+  fi
+  if [ -n "$body" ]; then args+=(-H 'Content-Type: application/json' --data "$body"); fi
+  STATUS="$(curl "${args[@]}")"
+}
+
+body() { cat "$BODY_FILE"; }
+
+# Reads a field from the last response, e.g. field groupId, field giftee.displayName
+field() {
+  node -e '
+    const fs = require("fs");
+    let v = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    for (const k of process.argv[2].split(".")) v = v == null ? undefined : v[k];
+    process.stdout.write(v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  ' "$BODY_FILE" "$1"
+}
+
+# check <label> <expected status> <user> <method> <path> [json body] [text the body must contain]
+check() {
+  local label="$1" expected="$2" contains="${7:-}"
+  call "$3" "$4" "$5" "${6:-}"
+  if [ "$STATUS" != "$expected" ]; then
+    echo "FAIL $label: got $STATUS, expected $expected: $(body)"
     FAILURES=$((FAILURES + 1))
+  elif [ -n "$contains" ] && ! grep -qF -- "$contains" "$BODY_FILE"; then
+    echo "FAIL $label: $STATUS but body is missing '$contains': $(body)"
+    FAILURES=$((FAILURES + 1))
+  else
+    echo "PASS $label: $STATUS $(body | head -c 300)"
   fi
 }
 
+# Setup step: like call, but stops the script if the status is wrong.
+must() {
+  local expected="$1"
+  shift
+  call "$@"
+  if [ "$STATUS" != "$expected" ]; then
+    echo "SETUP FAILED: $2 $3 got $STATUS, expected $expected: $(body)" >&2
+    exit 1
+  fi
+}
+
+# new_group <name>: user 1 creates a group. Sets GROUP and CODE.
+new_group() {
+  must 201 1 POST /groups "{\"name\":\"$1\",\"budget\":500,\"exchangeDate\":\"2026-12-25\",\"displayName\":\"Smoke One\"}"
+  GROUP="$(field groupId)"
+  CODE="$(field inviteCode)"
+}
+
+# join <user> <invite code>
+join() { must 200 "$1" POST /join "{\"inviteCode\":\"$2\",\"displayName\":\"Smoke $1\"}"; }
+
 run() { [ "$ONLY" = "all" ] || [ "$ONLY" = "$1" ]; }
 
+NO_SUCH_GROUP="00000000-0000-4000-8000-000000000000"
+
+# ---------- checks, one section per route ----------
+
 if run noauth; then
-  check "no token is rejected" 401 POST /groups '{}' noauth
+  check "no token -> 401" 401 none POST /groups '{}'
+  check "garbage token -> 401" 401 bad GET /groups
 fi
 
 if run createGroup; then
-  check "createGroup" 201 POST /groups '{"name":"Smoke Test Group","budget":500,"exchangeDate":"2026-12-25","displayName":"Smoke Tester"}'
-  check "createGroup bad budget" 400 POST /groups '{"name":"Smoke Test Group","budget":-1,"exchangeDate":"2026-12-25","displayName":"Smoke Tester"}'
+  check "createGroup" 201 1 POST /groups '{"name":"Smoke Test Group","budget":500,"exchangeDate":"2026-12-25","displayName":"Smoke One"}' inviteCode
+  check "createGroup bad budget -> 400" 400 1 POST /groups '{"name":"Smoke Test Group","budget":-1,"exchangeDate":"2026-12-25","displayName":"Smoke One"}'
+fi
+
+if run joinGroup; then
+  new_group "Smoke Join"
+  check "joinGroup" 200 2 POST /join "{\"inviteCode\":\"$CODE\",\"displayName\":\"Smoke 2\"}" "$GROUP"
+  check "joinGroup lowercase code" 200 3 POST /join "{\"inviteCode\":\"$(echo "$CODE" | tr 'A-Z' 'a-z')\",\"displayName\":\"Smoke 3\"}" "$GROUP"
+  check "joinGroup again -> 409" 409 2 POST /join "{\"inviteCode\":\"$CODE\",\"displayName\":\"Smoke 2\"}"
+  check "joinGroup organiser rejoins -> 409" 409 1 POST /join "{\"inviteCode\":\"$CODE\",\"displayName\":\"Smoke One\"}"
+  check "joinGroup unknown code -> 404" 404 2 POST /join '{"inviteCode":"NOSUCHCODE","displayName":"Smoke 2"}'
+  check "joinGroup no displayName -> 400" 400 2 POST /join "{\"inviteCode\":\"$CODE\"}"
 fi
 
 echo

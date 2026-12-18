@@ -68,6 +68,7 @@ export const lambdaHandler = handler(async (event) => {
                   organiserId: userId,
                   inviteCode,
                   status: 'open',
+                  memberCount: 1,
                   createdAt: now,
                 },
                 ConditionExpression: 'attribute_not_exists(PK)',

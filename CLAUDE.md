@@ -47,7 +47,7 @@ Every route needs the Cognito ID token in the Authorization header. The caller's
 
 ## DynamoDB table "SecretSanta"
 String keys PK, SK. Index GSI1 on GSI1PK / GSI1SK (projection ALL) for "my groups".
-- GROUP#<groupId> / META: name, budget, exchangeDate, organiserId, inviteCode, status ("open" | "drawn"), createdAt
+- GROUP#<groupId> / META: name, budget, exchangeDate, organiserId, inviteCode, status ("open" | "drawn"), memberCount (1 at create, +1 per join in the same transaction), createdAt
 - GROUP#<groupId> / MEMBER#<userId>: displayName, wishlist {items, note}, joinedAt, groupName, isOrganiser, GSI1PK = USER#<userId>, GSI1SK = GROUP#<groupId>
 - GROUP#<groupId> / EXCL#<a>#<b>: a, b (ids sorted so a pair is stored once)
 - GROUP#<groupId> / MATCH#<santaId>: gifteeId
@@ -58,7 +58,7 @@ String keys PK, SK. Index GSI1 on GSI1PK / GSI1SK (projection ALL) for "my group
 - Fewer than 3 members: throw an error with code NOT_ENOUGH_MEMBERS.
 - Fisher-Yates shuffle with crypto.randomInt, then one circle (each gives to the next, last gives to first). If any pair is excluded in either direction, reshuffle. After 1000 attempts throw code IMPOSSIBLE (the API returns 422).
 - Tests in backend/lib/draw.test.mjs with node:test: no self-gifting, giftees are a permutation, no excluded pair either way (1000 runs, 3 to 20 members), NOT_ENOUGH_MEMBERS, IMPOSSIBLE, single circle, repeatable with an injected random function. Run with `node --test "backend/lib/*.test.mjs"` (quoted glob; Node 22+ will not search a bare folder).
-- runDraw: load MEMBER# and EXCL# items, call draw(), then write every MATCH# item and set META status to "drawn" in TransactWriteItems, conditional on status = "open" (max 100 items per transaction, fine for groups up to 99). Never log who drew whom; log counts only.
+- runDraw: load MEMBER# and EXCL# items, call draw(), then write every MATCH# item and set META status to "drawn" in one TransactWriteItems, conditional on status = "open" AND memberCount = the number of members loaded (so a join mid-draw makes the draw fail with 409 instead of leaving someone out) (max 100 items per transaction, fine for groups up to 99). Never log who drew whom; log counts only.
 - getMyMatch reads only MATCH#<callerId>, then the giftee's MEMBER# item and META.
 
 ## Repo layout
