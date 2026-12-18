@@ -268,3 +268,256 @@ export function SantaScene() {
     </svg>
   )
 }
+
+// ---------------------------------------------------------------- states
+
+// Santa hurtling along on his sleigh, hanging on to his hat.
+export function Loading({ text = 'Loading...' }) {
+  return (
+    <div className="loading" role="status">
+      <svg className="loading-art" viewBox="0 0 170 72" aria-hidden="true">
+        <g className="speed" stroke="#c6b196" strokeWidth="3" strokeLinecap="round" fill="none">
+          <path d="M2 20 H40" strokeDasharray="12 9" />
+          <path d="M6 34 H34" strokeDasharray="10 8" />
+          <path d="M2 48 H44" strokeDasharray="14 10" />
+        </g>
+
+        <g className="sleigh">
+          {/* hat streaming out behind him */}
+          <path d="M71 11 q-20 -9 -33 1 q15 11 32 3 z" fill="#d2302a" />
+          <circle cx="36" cy="13" r="5.2" fill="#fdfaf4" />
+
+          {/* santa */}
+          <path d="M66 40 q2 -15 15 -15 q13 0 15 15 z" fill="#d2302a" />
+          <path d="M74 18 q8 17 15 0 q-1 11 -7.5 12.5 q-6.5 -1.5 -7.5 -12.5 z" fill="#fdfaf4" />
+          <circle cx="81.5" cy="18" r="10" fill="#f5c9a4" />
+          <circle cx="78" cy="16" r="1.8" fill="#3f2b22" />
+          <circle cx="85" cy="16" r="1.8" fill="#3f2b22" />
+          <circle cx="74.5" cy="20.5" r="2.8" fill="#ef9f92" opacity="0.8" />
+          <circle cx="88.5" cy="20.5" r="2.8" fill="#ef9f92" opacity="0.8" />
+          <circle cx="81.5" cy="20.5" r="2.4" fill="#e08a7a" />
+          <rect x="70" y="8" width="23" height="5.8" rx="2.9" fill="#fdfaf4" />
+
+          {/* arm up, hanging on to it */}
+          <path d="M71 29 q-8 -11 -14 -16" stroke="#c42a24" strokeWidth="6.5" strokeLinecap="round" fill="none" />
+          <circle cx="56" cy="12" r="4.8" fill="#fdfaf4" />
+          <circle cx="56" cy="12" r="4.8" fill="none" stroke="#e3dccd" strokeWidth="1" />
+
+          {/* sleigh */}
+          <path d="M52 40 L112 40 Q118 40 116 50 L58 50 Q52 50 52 40 Z" fill="#1c6b4a" />
+          <path d="M52 40 L52 27 Q52 23 58 23 L64 23 L64 40 Z" fill="#175b3e" />
+          <path d="M112 40 Q128 38 126 25 Q125 18 117 20 Q123 24 120 31 Q117 37 112 40 Z" fill="#1c6b4a" />
+          <path d="M58 50 L58 56 M106 50 L106 56" stroke="#c98d19" strokeWidth="3" strokeLinecap="round" />
+          <path d="M46 58 H118 Q130 58 133 48" stroke="#e5a72c" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <rect x="66" y="43" width="34" height="4" rx="2" fill="#e5a72c" />
+        </g>
+
+        <g className="puff" fill="#ffffff">
+          <circle cx="54" cy="64" r="4.5" /><circle cx="76" cy="66" r="3.6" />
+          <circle cx="100" cy="64" r="4" />
+        </g>
+      </svg>
+      <span>{text}</span>
+    </div>
+  )
+}
+
+function CrackedBauble() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <line x1="12" y1="1.5" x2="12" y2="4" stroke="#a3221d" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="9.6" y="3.6" width="4.8" height="2.8" rx="0.9" fill="#a3221d" />
+      <circle cx="12" cy="14.5" r="7.8" fill="#d2302a" />
+      <path d="M12 6.8 L8.6 12 L12.6 14.6 L9.4 22.1" fill="none" stroke="#fff7ee" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx="16.2" cy="12" r="1.5" fill="#fff7ee" opacity="0.5" />
+    </svg>
+  )
+}
+
+function CryingSanta() {
+  return (
+    <svg className="notice-santa" viewBox="0 0 84 62" aria-hidden="true">
+      {/* arms resting on the frame */}
+      <path d="M30 42 q-12 2 -16 9" stroke="#d2302a" strokeWidth="11" strokeLinecap="round" fill="none" />
+      <path d="M54 42 q12 2 16 9" stroke="#d2302a" strokeWidth="11" strokeLinecap="round" fill="none" />
+      <ellipse cx="13" cy="53" rx="8.5" ry="6.4" fill="#fdfaf4" />
+      <ellipse cx="71" cy="53" rx="8.5" ry="6.4" fill="#fdfaf4" />
+
+      {/* beard */}
+      <path d="M29 28 q13 30 26 0 q-1 17 -13 19 q-12 -2 -13 -19 z" fill="#fdfaf4" />
+      <g fill="#fdfaf4">
+        <circle cx="30" cy="35" r="5.4" /><circle cx="34" cy="42" r="6" />
+        <circle cx="42" cy="46" r="6" /><circle cx="50" cy="42" r="6" />
+        <circle cx="54" cy="35" r="5.4" />
+      </g>
+
+      {/* face */}
+      <circle cx="42" cy="28" r="13" fill="#f5c9a4" />
+      <path d="M34 27 q3 -4.6 6 0" stroke="#3f2b22" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+      <path d="M44 27 q3 -4.6 6 0" stroke="#3f2b22" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+      <circle cx="31.5" cy="32" r="3.6" fill="#ef9f92" opacity="0.85" />
+      <circle cx="52.5" cy="32" r="3.6" fill="#ef9f92" opacity="0.85" />
+      <circle cx="42" cy="31" r="3.2" fill="#e08a7a" />
+      <ellipse cx="42" cy="38.5" rx="3.6" ry="3" fill="#8c3b31" />
+
+      {/* tears */}
+      <path d="M35 31 q-2.6 4.2 0 5.6 q2.6 -1.4 0 -5.6 z" fill="#5aa9e6" />
+      <path d="M49 34 q-2.6 4.2 0 5.6 q2.6 -1.4 0 -5.6 z" fill="#5aa9e6" />
+
+      {/* hat */}
+      <path d="M30 16 q12 -18 24 0 z" fill="#d2302a" />
+      <path d="M51 8 q14 -9 17 4 q-9 5 -14 0 z" fill="#c42a24" />
+      <rect x="27" y="13" width="30" height="7" rx="3.5" fill="#fdfaf4" />
+      <circle cx="69" cy="13" r="5.2" fill="#fdfaf4" />
+    </svg>
+  )
+}
+
+function Holly() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 13 Q5 12 3 6 Q10 5 12 13 Z" fill="#1c6b4a" />
+      <path d="M12 13 Q19 12 21 6 Q14 5 12 13 Z" fill="#20835a" />
+      <circle cx="10.4" cy="16.6" r="2.7" fill="#d2302a" />
+      <circle cx="15" cy="17.6" r="2.4" fill="#b3231d" />
+      <circle cx="12.6" cy="20.2" r="2.2" fill="#d2302a" />
+    </svg>
+  )
+}
+
+// A message box with a festive marker. kind: "bad" | "good"
+export function Notice({ kind = 'bad', style, children }) {
+  return (
+    <div className={'notice notice-' + kind} style={style} role={kind === 'bad' ? 'alert' : 'status'}>
+      {kind === 'bad' && <CryingSanta />}
+      <span className="notice-art">{kind === 'bad' ? <CrackedBauble /> : <Holly />}</span>
+      <span>{children}</span>
+    </div>
+  )
+}
+
+// Shown when there is nothing yet: an empty sack waiting to be filled.
+export function EmptyGift({ title, children }) {
+  return (
+    <div className="empty">
+      <svg className="empty-art" viewBox="0 0 90 80" aria-hidden="true">
+        <path d="M23 26 q22 -9 44 0 q11 30 3 44 q-25 8 -50 0 q-8 -14 3 -44 z" fill="#e8dcc6" stroke="#b79a6e" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M23 26 q22 -9 44 0 q-5 8 -22 8 q-17 0 -22 -8 z" fill="#d6c4a3" stroke="#b79a6e" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M34 20 q11 -8 22 0" fill="none" stroke="#b79a6e" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M45 34 v26" stroke="#c7b291" strokeWidth="1.4" strokeDasharray="3 4" strokeLinecap="round" />
+      </svg>
+      {title && <p className="empty-title">{title}</p>}
+      {children}
+    </div>
+  )
+}
+
+// For the "page doesn't exist" screen: Santa head first in a snowdrift,
+// sack tipped over, presents everywhere.
+export function LostSanta() {
+  return (
+    <svg className="lost-art" viewBox="0 0 300 200" role="img" aria-label="Santa upside down in a snowdrift with his sack tipped over and presents scattered">
+      <g fill="#ffffff" opacity="0.85">
+        <circle cx="34" cy="26" r="2.8" /><circle cx="98" cy="14" r="2.2" />
+        <circle cx="208" cy="22" r="2.6" /><circle cx="266" cy="44" r="2.3" />
+        <circle cx="152" cy="34" r="2" /><circle cx="284" cy="96" r="2.2" />
+        <circle cx="16" cy="78" r="2.1" />
+      </g>
+
+      {/* snowdrift */}
+      <ellipse cx="150" cy="180" rx="142" ry="31" fill="#e6ecf5" />
+      <ellipse cx="144" cy="169" rx="116" ry="22" fill="#fdfaf4" />
+      <ellipse cx="110" cy="158" rx="30" ry="8.5" fill="#d3dcea" />
+      <g fill="#ffffff">
+        <circle cx="80" cy="156" r="5" /><circle cx="142" cy="157" r="4.2" />
+        <circle cx="94" cy="151" r="3.4" />
+      </g>
+
+      {/* legs sticking up out of the hole */}
+      <path d="M103 158 q-8 -26 -14 -44" stroke="#c42a24" strokeWidth="15" strokeLinecap="round" fill="none" />
+      <path d="M121 158 q9 -28 16 -46" stroke="#d2302a" strokeWidth="15" strokeLinecap="round" fill="none" />
+      <rect x="79" y="112" width="21" height="10" rx="5" fill="#fdfaf4" transform="rotate(-25 89 117)" />
+      <rect x="128" y="110" width="21" height="10" rx="5" fill="#fdfaf4" transform="rotate(25 138 115)" />
+      <path d="M90 114 q-18 -2 -17 -11 q1 -10 17 -7 z" fill="#3f2b22" />
+      <path d="M136 112 q17 -5 18 4 q1 10 -15 10 z" fill="#3f2b22" />
+
+      {/* his hat, knocked off into the snow */}
+      <path d="M38 148 q24 -5 40 6 q-18 11 -40 5 z" fill="#d2302a" />
+      <ellipse cx="38" cy="153" rx="7" ry="10" fill="#fdfaf4" />
+      <circle cx="84" cy="155" r="7.5" fill="#fdfaf4" />
+
+      {/* sack, tipped over and open */}
+      <path d="M216 170 q-18 -8 -16 -30 q2 -24 26 -30 q26 -6 36 11 q11 19 -3 36 q-15 19 -43 13 z" fill="#e8dcc6" stroke="#b79a6e" strokeWidth="2" strokeLinejoin="round" />
+      <ellipse cx="212" cy="162" rx="17" ry="11" transform="rotate(-30 212 162)" fill="#c9b48e" stroke="#b79a6e" strokeWidth="2" />
+      <path d="M204 138 q12 -9 26 -6" fill="none" stroke="#b79a6e" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M246 120 q10 -7 16 1" fill="none" stroke="#b79a6e" strokeWidth="2.6" strokeLinecap="round" />
+
+      {/* presents spilled out */}
+      <g transform="rotate(-10 172 148)">
+        <rect x="157" y="136" width="30" height="24" rx="3" fill="#d2302a" />
+        <rect x="168" y="136" width="8" height="24" fill="#f0c45a" />
+        <rect x="157" y="145" width="30" height="6" fill="#f0c45a" />
+      </g>
+      <g transform="rotate(14 160 168)">
+        <rect x="148" y="159" width="25" height="19" rx="3" fill="#2f6fb5" />
+        <rect x="157" y="159" width="7" height="19" fill="#fdfaf4" />
+        <rect x="148" y="166" width="25" height="5" fill="#fdfaf4" />
+      </g>
+      <g transform="rotate(-7 199 172)">
+        <rect x="188" y="163" width="22" height="18" rx="3" fill="#1c6b4a" />
+        <rect x="195" y="163" width="7" height="18" fill="#f0c45a" />
+      </g>
+      <circle cx="238" cy="176" r="7.5" fill="#e5a72c" />
+      <circle cx="236" cy="173.5" r="2.2" fill="#fff" opacity="0.6" />
+    </svg>
+  )
+}
+
+// For the crash screen: a snowman that has lost his head.
+export function BrokenSnowman() {
+  return (
+    <svg className="lost-art" viewBox="0 0 300 200" role="img" aria-label="A snowman whose head has fallen off and rolled away">
+      <g fill="#ffffff" opacity="0.85">
+        <circle cx="36" cy="26" r="2.6" /><circle cx="100" cy="16" r="2.1" />
+        <circle cx="236" cy="28" r="2.5" /><circle cx="276" cy="64" r="2.2" />
+        <circle cx="168" cy="40" r="1.9" />
+      </g>
+
+      <ellipse cx="150" cy="182" rx="142" ry="28" fill="#e6ecf5" />
+      <ellipse cx="144" cy="172" rx="116" ry="20" fill="#fdfaf4" />
+
+      {/* twig arms */}
+      <g stroke="#7a4a28" strokeWidth="3.4" strokeLinecap="round" fill="none">
+        <path d="M86 104 l-28 -14" /><path d="M58 90 l-10 -8" /><path d="M58 90 l-12 3" />
+        <path d="M138 102 l26 -16" /><path d="M164 86 l9 -9" /><path d="M164 86 l-11 0" />
+      </g>
+
+      {/* body */}
+      <circle cx="112" cy="146" r="36" fill="#fffdf9" stroke="#dbe3ed" strokeWidth="2.4" />
+      <circle cx="112" cy="106" r="26" fill="#fffdf9" stroke="#dbe3ed" strokeWidth="2.4" />
+      <g fill="#3f2b22">
+        <circle cx="112" cy="138" r="3.4" /><circle cx="112" cy="150" r="3.4" />
+        <circle cx="112" cy="162" r="3.4" />
+      </g>
+
+      {/* scarf where the head used to be */}
+      <path d="M90 84 q22 11 45 0 l3 10 q-25 11 -51 0 z" fill="#d2302a" />
+      <path d="M133 92 q14 10 9 28 l-11 -4 q5 -12 -5 -20 z" fill="#b3231d" />
+
+      {/* the head, rolled off */}
+      <circle cx="212" cy="156" r="25" fill="#fffdf9" stroke="#dbe3ed" strokeWidth="2.4" />
+      <circle cx="203" cy="148" r="3.2" fill="#3f2b22" />
+      <circle cx="218" cy="151" r="3.2" fill="#3f2b22" />
+      <path d="M210 160 l24 9 l-21 5 z" fill="#e08a2c" />
+      <g fill="#3f2b22">
+        <circle cx="200" cy="165" r="1.9" /><circle cx="206" cy="170" r="1.9" />
+        <circle cx="213" cy="172" r="1.9" />
+      </g>
+
+      {/* his hat, left behind */}
+      <ellipse cx="256" cy="176" rx="22" ry="6" fill="#3f2b22" />
+      <path d="M244 176 q0 -22 3 -26 q9 -3 18 0 q3 4 3 26 z" fill="#3f2b22" />
+      <path d="M243 164 q12 4 26 0 l0 6 q-14 4 -26 0 z" fill="#d2302a" />
+    </svg>
+  )
+}

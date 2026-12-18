@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createGroup } from '../api.js'
+import { Notice } from '../art.jsx'
 
 export default function CreateGroup() {
   const [displayName, setDisplayName] = useState('')
@@ -56,7 +57,7 @@ export default function CreateGroup() {
           </button>
         </div>
 
-        {error && <div className="notice notice-bad">{error}</div>}
+        {error && <Notice>{error}</Notice>}
 
         <Link className="btn btn-go" to={'/groups/' + made.groupId}>
           Go to the group
@@ -72,7 +73,7 @@ export default function CreateGroup() {
       <h1>Set up the <em>exchange</em></h1>
       <p className="lede">You will be the organiser, and a member too.</p>
 
-      {error && <div className="notice notice-bad">{error}</div>}
+      {error && <Notice>{error}</Notice>}
 
       <form className="sheet" onSubmit={submit}>
         <div className="field">

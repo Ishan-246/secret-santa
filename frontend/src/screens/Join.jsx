@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { joinGroup } from '../api.js'
+import { Notice } from '../art.jsx'
 
 export default function Join() {
   const { code } = useParams()
@@ -36,7 +37,7 @@ export default function Join() {
         wishlist on the next screen.
       </p>
 
-      {error && <div className="notice notice-bad">{error}</div>}
+      {error && <Notice>{error}</Notice>}
 
       <form className="sheet" onSubmit={submit}>
         <div className="field">

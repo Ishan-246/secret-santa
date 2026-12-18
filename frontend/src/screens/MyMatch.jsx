@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { getMyMatch } from '../api.js'
 import { rupees, prettyDate } from '../format.js'
+import { Loading, Notice } from '../art.jsx'
 
 export default function MyMatch() {
   const { id } = useParams()
@@ -23,7 +24,7 @@ export default function MyMatch() {
     return (
       <>
         <Link className="crumb" to={'/groups/' + id}>Back to the group</Link>
-        <div className="notice notice-bad">{error}</div>
+        <Notice>{error}</Notice>
       </>
     )
   }
@@ -32,7 +33,7 @@ export default function MyMatch() {
     return (
       <>
         <Link className="crumb" to={'/groups/' + id}>Back to the group</Link>
-        <p className="loading">Opening your match...</p>
+        <Loading text="Opening your match..." />
       </>
     )
   }

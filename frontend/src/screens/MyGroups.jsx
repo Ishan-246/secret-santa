@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getMyGroups } from '../api.js'
+import { EmptyGift, Loading, Notice } from '../art.jsx'
 
 export default function MyGroups() {
   const [groups, setGroups] = useState(null)
@@ -32,17 +33,14 @@ export default function MyGroups() {
         <button className="btn" onClick={joinWithCode}>Join with a code</button>
       </div>
 
-      {error && <div className="notice notice-bad">{error}</div>}
+      {error && <Notice>{error}</Notice>}
 
-      {groups === null && !error && <p className="loading">Loading your groups...</p>}
+      {groups === null && !error && <Loading text="Loading your groups..." />}
 
       {groups !== null && groups.length === 0 && (
-        <div className="empty">
-          <p style={{ marginTop: 0 }}>No groups yet.</p>
-          <p style={{ marginBottom: 0 }}>
-            Create one and share the invite link, or join a friend's group with a code.
-          </p>
-        </div>
+        <EmptyGift title="No groups yet">
+          <p>Create one and share the invite link, or join a friend's group with a code.</p>
+        </EmptyGift>
       )}
 
       {groups !== null && groups.length > 0 && (

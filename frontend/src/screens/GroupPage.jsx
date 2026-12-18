@@ -6,6 +6,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { getGroup, saveWishlist, addExclusion, runDraw } from '../api.js'
 import { rupees, prettyDate } from '../format.js'
+import { Loading, Notice } from '../art.jsx'
 
 export default function GroupPage() {
   const { id } = useParams()
@@ -89,7 +90,7 @@ export default function GroupPage() {
     return (
       <>
         <Link className="crumb" to="/">All my groups</Link>
-        <div className="notice notice-bad">{error}</div>
+        <Notice>{error}</Notice>
       </>
     )
   }
@@ -98,7 +99,7 @@ export default function GroupPage() {
     return (
       <>
         <Link className="crumb" to="/">All my groups</Link>
-        <p className="loading">Loading the group...</p>
+        <Loading text="Loading the group..." />
       </>
     )
   }
@@ -186,8 +187,8 @@ export default function GroupPage() {
           />
         </div>
 
-        {wishError && <div className="notice notice-bad">{wishError}</div>}
-        {wishSaved && <div className="notice notice-good">Wishlist saved.</div>}
+        {wishError && <Notice>{wishError}</Notice>}
+        {wishSaved && <Notice kind="good">Wishlist saved.</Notice>}
 
         <button className="btn btn-go" type="submit" disabled={wishSaving}>
           {wishSaving ? 'Saving...' : 'Save wishlist'}
@@ -227,7 +228,7 @@ export default function GroupPage() {
             </button>
           </div>
 
-          {pairError && <div className="notice notice-bad" style={{ marginTop: 14 }}>{pairError}</div>}
+          {pairError && <Notice>{pairError}</Notice>}
 
           {group.exclusions && group.exclusions.length > 0 && (
             <>
@@ -249,7 +250,7 @@ export default function GroupPage() {
             </p>
           )}
 
-          {drawError && <div className="notice notice-bad">{drawError}</div>}
+          {drawError && <Notice>{drawError}</Notice>}
 
           {!confirming ? (
             <button

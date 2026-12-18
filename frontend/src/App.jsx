@@ -1,7 +1,7 @@
 import { Routes, Route, Link } from 'react-router-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
 import '@aws-amplify/ui-react/styles.css'
-import { FairyLights, SantaScene } from './art.jsx'
+import { FairyLights, LostSanta, SantaScene } from './art.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -24,11 +24,12 @@ function Crest() {
 
 function NotFound() {
   return (
-    <>
-      <h1>Nothing <em>here</em></h1>
-      <p className="lede">That page does not exist.</p>
+    <div className="lost">
+      <LostSanta />
+      <h1>Santa took a <em>wrong turn</em></h1>
+      <p className="lede">This page does not exist. Nothing lost but the presents.</p>
       <Link className="btn btn-go" to="/">Back to my groups</Link>
-    </>
+    </div>
   )
 }
 
