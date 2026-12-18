@@ -111,7 +111,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - http://localhost:5173
-          # TODO(Ishan): add the Amplify domain here, e.g. https://main.xxxx.amplifyapp.com
+          - https://main.dk8hiufafklw9.amplifyapp.com # Amplify Hosting, main branch
         AllowHeaders:
           - Authorization
           - Content-Type
