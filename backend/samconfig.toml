@@ -8,6 +8,9 @@ profile = "ishan-dev"
 [default.build.parameters]
 cached = true
 parallel = true
+# Build with esbuild directly in backend/ using its node_modules. The default
+# (copy to a temp folder) fails on Windows deleting the temp esbuild.exe.
+build_in_source = true
 
 [default.validate.parameters]
 lint = true

@@ -153,7 +153,7 @@ NO_SUCH_GROUP="00000000-0000-4000-8000-000000000000"
 
 if run noauth; then
   check "no token -> 401" 401 none POST /groups '{}'
-  check "garbage token -> 401" 401 bad GET /groups
+  check "garbage token -> 401" 401 bad POST /groups '{}'
 fi
 
 if run createGroup; then
