@@ -1,0 +1,358 @@
+/* Secret Santa, Sorted - all styling lives here. Plain CSS, mobile first. */
+
+:root {
+  --paper: #f6efe1;
+  --paper-deep: #ece2cf;
+  --ink: #1b2219;
+  --ink-soft: #5c6356;
+  --pine: #0f5132;
+  --berry: #a3222b;
+  --sage: #d9e2d0;
+  --line: 2px solid var(--ink);
+  --hard: 5px 5px 0 var(--ink);
+  --hard-sm: 3px 3px 0 var(--ink);
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SF Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background-color: var(--paper);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(15, 81, 50, 0.045) 0 1px, transparent 1px 11px);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+a { color: var(--pine); }
+
+/* ---------- shell ---------- */
+
+.masthead {
+  border-bottom: var(--line);
+  background: var(--pine);
+  color: var(--paper);
+}
+
+.masthead-in {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wordmark {
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.wordmark span { color: var(--sage); font-style: italic; font-weight: 400; }
+
+.masthead-note {
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 18px 72px;
+}
+
+.crumb {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ink-soft);
+}
+
+.crumb:hover { color: var(--berry); border-color: var(--berry); }
+
+/* ---------- type ---------- */
+
+h1 {
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+
+h2 {
+  font-family: var(--serif);
+  font-size: 1.18rem;
+  margin: 0 0 10px;
+}
+
+.lede { color: var(--ink-soft); margin: 0 0 26px; }
+
+.eyebrow {
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--berry);
+  margin: 0 0 8px;
+}
+
+/* ---------- panels (square, printed look - never rounded) ---------- */
+
+.sheet {
+  border: var(--line);
+  background: #fffdf7;
+  box-shadow: var(--hard);
+  padding: 18px;
+  margin-bottom: 22px;
+}
+
+.sheet-tight { padding: 14px 16px; }
+
+.perf {
+  border: 0;
+  border-top: 2px dashed var(--ink);
+  opacity: 0.35;
+  margin: 16px 0;
+}
+
+/* ---------- gift tag (invite code, my match) ---------- */
+
+.tag {
+  position: relative;
+  border: var(--line);
+  background: var(--sage);
+  box-shadow: var(--hard);
+  padding: 20px 20px 20px 42px;
+  clip-path: polygon(0 18px, 18px 0, 100% 0, 100% 100%, 0 100%);
+  transform: rotate(-0.8deg);
+}
+
+.tag::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 30px;
+  width: 11px;
+  height: 11px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.tag-label {
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pine);
+  margin-bottom: 4px;
+}
+
+.code {
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  word-break: break-all;
+  margin: 0 0 12px;
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-block;
+  font: inherit;
+  font-weight: 600;
+  padding: 11px 18px;
+  border: var(--line);
+  background: #fffdf7;
+  color: var(--ink);
+  box-shadow: var(--hard-sm);
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+
+.btn:hover { background: var(--paper-deep); }
+
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: var(--hard-sm);
+  transform: none;
+}
+
+.btn-go { background: var(--pine); color: var(--paper); }
+.btn-go:hover { background: #0c4529; }
+
+.btn-draw { background: var(--berry); color: var(--paper); }
+.btn-draw:hover { background: #8b1c24; }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- forms ---------- */
+
+.field { margin-bottom: 16px; }
+
+.field label {
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 5px;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 3px solid var(--berry);
+  outline-offset: 1px;
+}
+
+.field textarea { min-height: 76px; resize: vertical; }
+
+.hint { font-size: 0.82rem; color: var(--ink-soft); margin-top: 5px; }
+
+.pair-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.pair-pick .field { margin-bottom: 0; flex: 1 1 140px; }
+
+/* ---------- lists ---------- */
+
+.roster { list-style: none; margin: 0; padding: 0; }
+
+.roster li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px dotted var(--ink-soft);
+}
+
+.roster li:last-child { border-bottom: 0; }
+
+.yes { color: var(--pine); font-weight: 600; font-size: 0.86rem; }
+.no { color: var(--ink-soft); font-size: 0.86rem; }
+
+.pairs { list-style: none; margin: 0; padding: 0; }
+
+.pairs li {
+  display: inline-block;
+  border: var(--line);
+  background: var(--paper-deep);
+  padding: 5px 10px;
+  margin: 0 8px 8px 0;
+  font-size: 0.88rem;
+}
+
+.wish-list { margin: 0; padding-left: 20px; }
+.wish-list li { margin-bottom: 4px; }
+
+/* ---------- status + messages ---------- */
+
+.facts { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 4px; }
+
+.fact-k {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.fact-v { font-family: var(--serif); font-size: 1.1rem; }
+
+.stamp {
+  display: inline-block;
+  border: var(--line);
+  padding: 3px 9px;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  transform: rotate(-2deg);
+}
+
+.stamp-open { background: var(--sage); color: var(--pine); }
+.stamp-drawn { background: var(--berry); color: var(--paper); }
+
+.notice {
+  border: var(--line);
+  border-left-width: 9px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  background: #fffdf7;
+}
+
+.notice-bad { border-left-color: var(--berry); }
+.notice-good { border-left-color: var(--pine); }
+
+.empty {
+  border: 2px dashed var(--ink-soft);
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--ink-soft);
+  margin-bottom: 22px;
+}
+
+.loading {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--ink-soft);
+  padding: 20px 0;
+}
+
+.confirm {
+  border: var(--line);
+  background: var(--paper-deep);
+  box-shadow: var(--hard-sm);
+  padding: 16px;
+  margin-top: 14px;
+}
+
+.confirm p { margin: 0 0 12px; }
+
+/* ---------- my match ---------- */
+
+.giftee {
+  font-family: var(--serif);
+  font-size: 2rem;
+  line-height: 1.1;
+  margin: 2px 0 14px;
+  color: var(--pine);
+}
+
+@media (min-width: 560px) {
+  body { font-size: 18px; }
+  h1 { font-size: 2.3rem; }
+}
