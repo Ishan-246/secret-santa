@@ -234,6 +234,33 @@ Resources:
         EntryPoints:
           - functions/getGroup/index.mjs
 
+  SaveWishlistFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /groups/{id}/wishlist
+            Method: PUT
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/saveWishlist/index.mjs
+
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API

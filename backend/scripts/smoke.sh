@@ -200,6 +200,17 @@ if run getGroup; then
   check "getGroup not a group id -> 404" 404 1 GET "/groups/not-a-group"
 fi
 
+if run saveWishlist; then
+  new_group "Smoke Wishlist"
+  join 2 "$CODE"
+  check "saveWishlist" 200 2 PUT "/groups/$GROUP/wishlist" '{"items":["Woollen socks","  ","A good book"],"note":"Size M"}' '"ok":true'
+  check "saveWishlist shows in myWishlist" 200 2 GET "/groups/$GROUP" '"myWishlist":{"items":["Woollen socks","A good book"],"note":"Size M"}'
+  check "saveWishlist shows hasWishlist" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":true'
+  check "saveWishlist non-member -> 403" 403 3 PUT "/groups/$GROUP/wishlist" '{"items":["x"],"note":""}'
+  check "saveWishlist items not a list -> 400" 400 2 PUT "/groups/$GROUP/wishlist" '{"items":"socks","note":""}'
+  check "saveWishlist unknown group -> 404" 404 2 PUT "/groups/$NO_SUCH_GROUP/wishlist" '{"items":[],"note":""}'
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES check(s) failed"
