@@ -234,6 +234,57 @@ if run getMyMatch; then
   check "getMyMatch not a group id -> 404" 404 1 GET "/groups/not-a-group/my-match"
 fi
 
+if run runDraw; then
+  # A full happy path: 3 members, one wishlist, draw, everyone sees one match.
+  new_group "Smoke Draw"
+  join 2 "$CODE"
+  join 3 "$CODE"
+  must 200 2 PUT "/groups/$GROUP/wishlist" '{"items":["Smoke 2 wants socks"],"note":"blue"}'
+  login 1; login 2; login 3
+  check "runDraw not organiser -> 403" 403 2 POST "/groups/$GROUP/draw"
+  check "runDraw" 200 1 POST "/groups/$GROUP/draw" '"status":"drawn"'
+  check "runDraw again -> 409" 409 1 POST "/groups/$GROUP/draw"
+  check "getGroup shows drawn" 200 2 GET "/groups/$GROUP" '"status":"drawn"'
+  check "addExclusion after draw -> 409" 409 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
+
+  # Each member gets exactly one giftee, never themselves, all different.
+  giftees=""
+  for n in 1 2 3; do
+    own="Smoke $n"; [ "$n" = 1 ] && own="Smoke One"
+    check "getMyMatch user $n after draw" 200 "$n" GET "/groups/$GROUP/my-match" '"budget":500'
+    name="$(field giftee.displayName)"
+    if [ "$name" = "$own" ] || [ -z "$name" ]; then
+      echo "FAIL user $n got giftee '$name'"
+      FAILURES=$((FAILURES + 1))
+    fi
+    if [ "$name" = "Smoke 2" ] && ! grep -qF 'Smoke 2 wants socks' "$BODY_FILE"; then
+      echo "FAIL the santa of Smoke 2 does not see their wishlist"
+      FAILURES=$((FAILURES + 1))
+    fi
+    giftees="$giftees$name"$'\n'
+  done
+  if [ "$(printf '%s' "$giftees" | sort -u | grep -c .)" = 3 ]; then
+    echo "PASS three different giftees"
+  else
+    echo "FAIL giftees are not all different"
+    FAILURES=$((FAILURES + 1))
+  fi
+
+  # Not enough members: 422.
+  new_group "Smoke Draw Two"
+  join 2 "$CODE"
+  check "runDraw with 2 members -> 422" 422 1 POST "/groups/$GROUP/draw"
+
+  # Impossible: with 3 people in one circle, any off-limits pair blocks every draw.
+  new_group "Smoke Draw Impossible"
+  join 2 "$CODE"
+  join 3 "$CODE"
+  must 200 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
+  check "runDraw impossible -> 422" 422 1 POST "/groups/$GROUP/draw"
+  check "status still open after 422" 200 1 GET "/groups/$GROUP" '"status":"open"'
+  check "runDraw unknown group -> 404" 404 1 POST "/groups/$NO_SUCH_GROUP/draw"
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES check(s) failed"
