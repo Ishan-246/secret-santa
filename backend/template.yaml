@@ -261,6 +261,33 @@ Resources:
         EntryPoints:
           - functions/saveWishlist/index.mjs
 
+  AddExclusionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /groups/{id}/exclusions
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/addExclusion/index.mjs
+
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API

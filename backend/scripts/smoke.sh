@@ -211,6 +211,20 @@ if run saveWishlist; then
   check "saveWishlist unknown group -> 404" 404 2 PUT "/groups/$NO_SUCH_GROUP/wishlist" '{"items":[],"note":""}'
 fi
 
+if run addExclusion; then
+  new_group "Smoke Exclusion"
+  join 2 "$CODE"
+  login 1; login 2; login 3
+  check "addExclusion" 200 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_2\",\"b\":\"$USER_1\"}" '"ok":true'
+  check "addExclusion same pair again" 200 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
+  pair="$(printf '%s\n%s\n' "$USER_1" "$USER_2" | LC_ALL=C sort)"
+  check "addExclusion stored once, sorted" 200 1 GET "/groups/$GROUP" "\"exclusions\":[{\"a\":\"$(echo "$pair" | head -1)\",\"b\":\"$(echo "$pair" | tail -1)\"}]"
+  check "addExclusion not organiser -> 403" 403 2 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
+  check "addExclusion same person -> 400" 400 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_1\"}"
+  check "addExclusion non-member id -> 400" 400 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_3\"}"
+  check "addExclusion unknown group -> 404" 404 1 POST "/groups/$NO_SUCH_GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES check(s) failed"
