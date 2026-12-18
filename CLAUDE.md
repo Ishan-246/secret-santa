@@ -39,7 +39,7 @@ Every route needs the Cognito ID token in the Authorization header. The caller's
 | POST /groups | createGroup | signed in, becomes organiser and member | {name, budget, exchangeDate, displayName} | {groupId, inviteCode} |
 | POST /join | joinGroup | signed in | {inviteCode, displayName} | {groupId}; 409 if already a member or group already drawn |
 | GET /groups | listMyGroups | signed in | none | [{groupId, name, isOrganiser}] |
-| GET /groups/{id} | getGroup | members | none | {name, budget, exchangeDate, status: "open"\|"drawn", isOrganiser, members: [{userId, displayName, hasWishlist}], myWishlist: {items, note} (the caller's own), exclusions: [{a, b}] (organiser only)}; 403 if not a member, 404 if no such group |
+| GET /groups/{id} | getGroup | members | none | {name, budget, exchangeDate, status: "open"\|"drawn", isOrganiser, members: [{userId, displayName, hasWishlist}], myWishlist: {items, note} (the caller's own), inviteCode (organiser only), exclusions: [{a, b}] (organiser only)}; 403 if not a member, 404 if no such group |
 | PUT /groups/{id}/wishlist | saveWishlist | members | {items: [string], note} | {ok: true} |
 | POST /groups/{id}/exclusions | addExclusion | organiser | {a, b} | {ok: true} |
 | POST /groups/{id}/draw | runDraw | organiser, 3+ members | none | {status: "drawn"}; 409 if drawn; 422 if no valid draw |

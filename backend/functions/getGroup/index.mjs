@@ -1,7 +1,7 @@
 // GET /groups/{id}
 // Members only. Returns {name, budget, exchangeDate, status, isOrganiser,
 // members: [{userId, displayName, hasWishlist}], myWishlist: {items, note},
-// exclusions: [{a, b}] (organiser only)}.
+// inviteCode and exclusions: [{a, b}] (organiser only)}.
 // Never reads MATCH# items, so no pairing can leak from here.
 import { handler, json, groupIdParam } from '../../lib/http.mjs';
 import { getCallerId } from '../../lib/auth.mjs';
@@ -44,7 +44,10 @@ export const lambdaHandler = handler(async (event) => {
       note: member.wishlist?.note ?? '',
     },
   };
-  if (isOrganiser) body.exclusions = exclusionItems.map((e) => ({ a: e.a, b: e.b }));
+  if (isOrganiser) {
+    body.inviteCode = meta.inviteCode; // so the organiser can re-share the invite link
+    body.exclusions = exclusionItems.map((e) => ({ a: e.a, b: e.b }));
+  }
 
   return json(200, body);
 });

@@ -190,9 +190,14 @@ if run getGroup; then
   join 2 "$CODE"
   check "getGroup organiser" 200 1 GET "/groups/$GROUP" '"exclusions":[]'
   check "getGroup has myWishlist" 200 1 GET "/groups/$GROUP" '"myWishlist":{"items":[],"note":""}'
+  check "getGroup organiser sees inviteCode" 200 1 GET "/groups/$GROUP" "\"inviteCode\":\"$CODE\""
   check "getGroup member" 200 2 GET "/groups/$GROUP" '"isOrganiser":false'
   if grep -qF '"exclusions"' "$BODY_FILE"; then
     echo "FAIL getGroup member must not see exclusions"
+    FAILURES=$((FAILURES + 1))
+  fi
+  if grep -qF '"inviteCode"' "$BODY_FILE"; then
+    echo "FAIL getGroup member must not see inviteCode"
     FAILURES=$((FAILURES + 1))
   fi
   check "getGroup non-member -> 403" 403 3 GET "/groups/$GROUP"
