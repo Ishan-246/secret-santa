@@ -13,7 +13,7 @@
 set -euo pipefail
 
 PROFILE="${AWS_PROFILE:-ishan-dev}"
-REGION="${AWS_REGION:-ap-south-1}"
+REGION="${AWS_REGION:-ap-southeast-2}"
 STACK="${STACK_NAME:-secret-santa}"
 ONLY="${1:-all}"
 

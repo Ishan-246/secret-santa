@@ -13,7 +13,7 @@ Work in progress. See [docs/PROGRESS.md](docs/PROGRESS.md).
 - API: Amazon API Gateway HTTP API with a Cognito JWT authorizer
 - Logic: AWS Lambda (Node.js 22)
 - Data: Amazon DynamoDB
-- Infra as code: AWS SAM (`backend/template.yaml`), region ap-south-1
+- Infra as code: AWS SAM (`backend/template.yaml`), region ap-southeast-2 (Sydney)
 
 ## Run the backend tests
 ```

@@ -21,7 +21,7 @@ A Secret Santa organiser for friend groups spread across cities. An organiser cr
 
 Flow: create group -> invite link -> join + wishlist -> off-limits pairs -> draw -> my match.
 
-## Stack (region ap-south-1, Mumbai)
+## Stack (region ap-southeast-2, Sydney)
 - Infra as code: AWS SAM, one backend/template.yaml, deployed with `sam build && sam deploy`. Stack name `secret-santa`.
 - Frontend: React (Vite) in /frontend, hosted on AWS Amplify Hosting, connected to the GitHub repo (main branch, app root frontend). Set up in the console, not in SAM.
 - Sign-in: Amazon Cognito user pool + app client (email sign-in, no client secret), defined in the SAM template. The frontend uses aws-amplify v6 with the Authenticator UI.
@@ -69,7 +69,7 @@ secret-santa-sorted/
   frontend/                React (Vite), Harshita
   backend/
     template.yaml          SAM: table, user pool, client, HTTP API, functions
-    samconfig.toml         region ap-south-1, stack secret-santa
+    samconfig.toml         region ap-southeast-2, stack secret-santa, profile ishan-dev
     functions/<name>/index.mjs
     lib/                   http.mjs, auth.mjs, db.mjs, draw.mjs, draw.test.mjs
     scripts/smoke.sh       curl checks against the deployed API
