@@ -102,4 +102,4 @@ Harshita needs: ...
 Ishan pastes that block into the project chat. Decisions made in the project chat come back here as edits to this file.
 
 ## Current status
-Update this line each day: Fri 18 Dec: all 8 routes live in ap-southeast-2 and passing smoke tests; next: Amplify Hosting + CORS, inviteCode decision.
+Update this line each day: Sat 19 Dec 00:00: all 8 routes live in ap-southeast-2, full smoke suite passing, docs drafted; next: Amplify Hosting + CORS, frontend switched to real API, video.
