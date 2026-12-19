@@ -3,11 +3,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getMyGroups } from '../api.js'
+import { inviteCodeFrom } from '../format.js'
 import { EmptyGift, Loading, Notice } from '../art.jsx'
 
 export default function MyGroups() {
   const [groups, setGroups] = useState(null)
   const [error, setError] = useState('')
+  const [showJoin, setShowJoin] = useState(false)
+  const [joinValue, setJoinValue] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -18,9 +21,10 @@ export default function MyGroups() {
     return () => { live = false }
   }, [])
 
-  function joinWithCode() {
-    const code = window.prompt('Paste the invite code your organiser sent you')
-    if (code && code.trim()) navigate('/join/' + code.trim())
+  function submitJoin(e) {
+    e.preventDefault()
+    const code = inviteCodeFrom(joinValue)
+    if (code) navigate('/join/' + code)
   }
 
   return (
@@ -30,8 +34,30 @@ export default function MyGroups() {
 
       <div className="btn-row" style={{ marginBottom: 26 }}>
         <Link className="btn btn-go" to="/new">Create a group</Link>
-        <button className="btn" onClick={joinWithCode}>Join with a code</button>
+        <button className="btn" type="button" onClick={() => setShowJoin((v) => !v)}>
+          Join with a code
+        </button>
       </div>
+
+      {showJoin && (
+        <form className="sheet" onSubmit={submitJoin}>
+          <div className="field" style={{ marginBottom: 14 }}>
+            <label htmlFor="joinCode">Invite link or code</label>
+            <input
+              id="joinCode"
+              value={joinValue}
+              onChange={(e) => setJoinValue(e.target.value)}
+              placeholder="Paste invite link or code"
+              autoComplete="off"
+              autoFocus
+            />
+            <p className="hint">Either the whole link your organiser sent, or just the code.</p>
+          </div>
+          <button className="btn btn-go" type="submit" disabled={!inviteCodeFrom(joinValue)}>
+            Go to this group
+          </button>
+        </form>
+      )}
 
       {error && <Notice>{error}</Notice>}
 
