@@ -1,5 +1,6 @@
-import { Routes, Route, Link } from 'react-router-dom'
+import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
+import { signIn, signOut } from 'aws-amplify/auth'
 import '@aws-amplify/ui-react/styles.css'
 import { FairyLights, LostSanta, SantaScene } from './art.jsx'
 import MyGroups from './screens/MyGroups.jsx'
@@ -45,9 +46,30 @@ function SignInHeader() {
   )
 }
 
+// If a session is already open (another tab, or a stale one left behind),
+// Cognito refuses a fresh sign-in with UserAlreadyAuthenticatedException.
+// Clear the old session and sign in again with the same details.
+const authServices = {
+  async handleSignIn(input) {
+    try {
+      return await signIn(input)
+    } catch (err) {
+      if (err?.name === 'UserAlreadyAuthenticatedException') {
+        await signOut()
+        return await signIn(input)
+      }
+      throw err
+    }
+  },
+}
+
 export default function App() {
   return (
-    <Authenticator components={{ Header: SignInHeader }} loginMechanisms={['email']}>
+    <Authenticator
+      components={{ Header: SignInHeader }}
+      loginMechanisms={['email']}
+      services={authServices}
+    >
       {({ signOut }) => (
         <>
           <header className="masthead">
@@ -67,6 +89,9 @@ export default function App() {
           <main className="main">
             <Routes>
               <Route path="/" element={<MyGroups />} />
+              {/* already signed in and they land on a sign-in URL: send them home */}
+              <Route path="/signin" element={<Navigate to="/" replace />} />
+              <Route path="/login" element={<Navigate to="/" replace />} />
               <Route path="/new" element={<CreateGroup />} />
               <Route path="/join/:code" element={<Join />} />
               <Route path="/groups/:id" element={<GroupPage />} />
