@@ -38,6 +38,8 @@ async function request(method, path, body) {
     throw new ApiError(0, "Can't reach the North Pole right now. Check your connection and try again.")
   }
 
+  if (response.status === 204) return {}
+
   const text = await response.text()
   let data = {}
   if (text) {
@@ -173,6 +175,18 @@ export async function getMyMatch(groupId) {
     throw dress(err, {
       403: "You're not in this group, so there's no match waiting for you.",
       404: "Names haven't been drawn yet \u{1F385}",
+    })
+  }
+}
+
+// DELETE /groups/{id}  -- organiser only
+export async function deleteGroup(groupId) {
+  try {
+    return await request('DELETE', `/groups/${groupId}`)
+  } catch (err) {
+    throw dress(err, {
+      403: 'Only the organiser can delete this group.',
+      404: 'That group has already vanished up the chimney.',
     })
   }
 }

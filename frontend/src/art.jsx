@@ -7,7 +7,7 @@ export function FairyLights() {
 
       {/* coloured bulbs */}
       {[{ x: 40, c: '#d2302a' }, { x: 120, c: '#1c6b4a' }, { x: 200, c: '#d2302a' }, { x: 280, c: '#1c6b4a' }, { x: 360, c: '#d2302a' }, { x: 440, c: '#1c6b4a' }].map((b) => (
-        <g key={'b' + b.x}>
+        <g key={'b' + b.x} className="bulb">
           <rect x={b.x - 3} y="15" width="6" height="4" rx="1" fill="#4a3328" />
           <path d={`M${b.x - 6.5} 19 q6.5 17 13 0 z`} fill={b.c} />
           <ellipse cx={b.x - 2} cy="23" rx="1.6" ry="2.6" fill="#fff" opacity="0.55" />
@@ -519,5 +519,102 @@ export function BrokenSnowman() {
       <path d="M244 176 q0 -22 3 -26 q9 -3 18 0 q3 4 3 26 z" fill="#3f2b22" />
       <path d="M243 164 q12 4 26 0 l0 6 q-14 4 -26 0 z" fill="#d2302a" />
     </svg>
+  )
+}
+
+// Gentle snow over the whole page. Paused by prefers-reduced-motion in CSS.
+export function Snowfall() {
+  const flakes = [
+    { l: 4, s: 6, d: 13, delay: 0, drift: 30 },
+    { l: 11, s: 4, d: 17, delay: 3, drift: -22 },
+    { l: 19, s: 7, d: 11, delay: 6, drift: 38 },
+    { l: 26, s: 3, d: 19, delay: 1, drift: -16 },
+    { l: 33, s: 5, d: 15, delay: 8, drift: 26 },
+    { l: 41, s: 8, d: 12, delay: 4, drift: -34 },
+    { l: 48, s: 4, d: 18, delay: 10, drift: 20 },
+    { l: 56, s: 6, d: 14, delay: 2, drift: -28 },
+    { l: 63, s: 3, d: 20, delay: 7, drift: 34 },
+    { l: 70, s: 7, d: 12, delay: 11, drift: -20 },
+    { l: 78, s: 5, d: 16, delay: 5, drift: 28 },
+    { l: 85, s: 4, d: 19, delay: 9, drift: -36 },
+    { l: 92, s: 6, d: 13, delay: 12, drift: 22 },
+    { l: 97, s: 3, d: 17, delay: 2, drift: -24 },
+  ]
+  return (
+    <div className="snow" aria-hidden="true">
+      {flakes.map((f, i) => (
+        <i
+          key={i}
+          style={{
+            left: f.l + '%',
+            width: f.s + 'px',
+            height: f.s + 'px',
+            animationDuration: f.d + 's',
+            animationDelay: '-' + f.delay + 's',
+            '--drift': f.drift + 'px',
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+// A wrapped present. The lid lifts off when `open` is true.
+export function GiftBox() {
+  return (
+    <svg viewBox="0 0 240 210" aria-hidden="true">
+      <ellipse cx="120" cy="192" rx="78" ry="11" fill="#e6d9c2" />
+
+      <rect x="42" y="92" width="156" height="94" rx="8" fill="#c8262c" />
+      <rect x="42" y="92" width="156" height="94" rx="8" fill="none" stroke="#9e1d22" strokeWidth="2" />
+      <rect x="104" y="92" width="32" height="94" fill="#e5a72c" />
+      <rect x="42" y="126" width="156" height="24" fill="#e5a72c" />
+      <rect x="104" y="126" width="32" height="24" fill="#f0c45a" />
+
+      <g className="lid">
+        <rect x="30" y="62" width="180" height="36" rx="8" fill="#b62127" />
+        <rect x="30" y="62" width="180" height="36" rx="8" fill="none" stroke="#8f181d" strokeWidth="2" />
+        <rect x="104" y="62" width="32" height="36" fill="#e5a72c" />
+        <path d="M120 62 q-34 -24 -12 -36 q22 -10 12 36 z" fill="#f0c45a" stroke="#c98d19" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M120 62 q34 -24 12 -36 q-22 -10 -12 36 z" fill="#f0c45a" stroke="#c98d19" strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="120" cy="58" r="10" fill="#e5a72c" stroke="#c98d19" strokeWidth="2" />
+      </g>
+    </svg>
+  )
+}
+
+// One burst of confetti, fired when the box opens.
+export function Confetti() {
+  const colours = ['#c8262c', '#1e6b4a', '#e5a72c', '#fdfaf4', '#2f6fb5', '#f0c45a']
+  const bits = Array.from({ length: 26 }, (_, i) => {
+    const angle = (i / 26) * Math.PI * 2
+    const spread = 150 + ((i * 37) % 120)
+    return {
+      bx: Math.cos(angle) * spread,
+      by: Math.sin(angle) * spread - 60,
+      br: ((i * 53) % 720) - 360,
+      c: i % 3 === 0 ? '#ffffff' : colours[i % colours.length],
+      round: i % 3 === 0,
+      delay: (i % 6) * 0.035,
+    }
+  })
+  return (
+    <div className="confetti" aria-hidden="true">
+      {bits.map((b, i) => (
+        <i
+          key={i}
+          style={{
+            background: b.c,
+            borderRadius: b.round ? '50%' : '2px',
+            width: b.round ? '8px' : '9px',
+            height: b.round ? '8px' : '14px',
+            animationDelay: b.delay + 's',
+            '--bx': b.bx + 'px',
+            '--by': b.by + 'px',
+            '--br': b.br + 'deg',
+          }}
+        />
+      ))}
+    </div>
   )
 }
