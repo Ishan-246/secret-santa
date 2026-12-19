@@ -25,14 +25,15 @@ Flow: create group -> invite link -> join + wishlist -> off-limits pairs -> draw
 - Infra as code: AWS SAM, one backend/template.yaml, deployed with `sam build && sam deploy`. Stack name `secret-santa`.
 - Frontend: React (Vite) in /frontend, hosted on AWS Amplify Hosting, connected to the GitHub repo (main branch, app root frontend). Set up in the console, not in SAM. App id dk8hiufafklw9 (ap-southeast-2), live at https://main.dk8hiufafklw9.amplifyapp.com. Its one custom rule is Amplify's SPA rewrite: regex source matching paths without a file extension -> /index.html, status 200 (a plain /<*> 200 rule would rewrite the JS/CSS bundles too). `aws amplify update-app --custom-rules` replaces the whole list.
 - Sign-in: Amazon Cognito user pool + app client (email sign-in, no client secret), defined in the SAM template. The frontend uses aws-amplify v6 with the Authenticator UI.
-- API: API Gateway HTTP API (AWS::Serverless::HttpApi) with a Cognito JWT authorizer as the default authorizer, and CORS for the Amplify domain and http://localhost:5173 with the Authorization and Content-Type headers.
+- API: API Gateway HTTP API (AWS::Serverless::HttpApi) with a Cognito JWT authorizer as the default authorizer, and CORS for the Amplify domain and http://localhost:5173 with the Authorization and Content-Type headers and GET, POST, PUT, DELETE.
 - Logic: AWS Lambda, Node.js 22 (nodejs22.x), ES modules (.mjs), AWS SDK v3 with @aws-sdk/lib-dynamodb DynamoDBDocumentClient. One function per route. Use SAM policy templates (DynamoDBReadPolicy, DynamoDBCrudPolicy) scoped to the table.
 - Data: one DynamoDB table, on-demand billing.
 - Logs: CloudWatch (automatic). Shown in the demo video.
-- Stretch, only if the full flow works on the live link by Sat 19 Dec, 12:00 PM IST: "Gift ideas" with Amazon Bedrock (one Lambda, short prompt from the giftee's wishlist and the budget). Polly is cut.
+- Voice: Amazon Polly (neural voice Kajal, en-IN) reads the caller's match aloud (getMatchVoice). IAM: polly:SynthesizeSpeech only (it has no resource to scope to).
+- Gift ideas: Amazon Bedrock Converse with Claude Haiku through the inference profile au.anthropic.claude-haiku-5-5 (routes to ap-southeast-2 and ap-southeast-4), maxTokens 400, temperature 0.7. Code, IAM and smoke checks are in place but the function is created only with `sam deploy --parameter-overrides EnableGiftIdeas=true` (template Condition GiftIdeasEnabled), because the account is still in Bedrock verification (Sat 19 Dec: AccessDenied "account is being verified", then "Operation not allowed"). Cutoff: if Bedrock is not working by Sat 19 Dec, 3:00 PM IST, drop it (this replaces the old noon rule). IAM: bedrock:InvokeModel on that profile, plus its foundation model in both regions only via that profile.
 
 ## API contract (do not change without telling Ishan and updating this file)
-Every route needs the Cognito ID token in the Authorization header. The caller's id comes from event.requestContext.authorizer.jwt.claims.sub, never from the body. Errors are {"error": "message"} with 400, 403, 404, 409 or 422.
+Every route needs the Cognito ID token in the Authorization header. The caller's id comes from event.requestContext.authorizer.jwt.claims.sub, never from the body. Errors are {"error": "message"} with 400, 403, 404, 409, 422, or 503 (an AWS AI service failed).
 
 | Route | Lambda | Who | Body | Returns |
 |---|---|---|---|---|
@@ -44,10 +45,13 @@ Every route needs the Cognito ID token in the Authorization header. The caller's
 | POST /groups/{id}/exclusions | addExclusion | organiser | {a, b} | {ok: true} |
 | POST /groups/{id}/draw | runDraw | organiser, 3+ members | none | {status: "drawn"}; 409 if drawn; 422 if no valid draw |
 | GET /groups/{id}/my-match | getMyMatch | members | none | {giftee: {displayName, wishlist: {items, note}}, budget, exchangeDate}; 404 before the draw |
+| GET /groups/{id}/my-match/voice | getMatchVoice | members | none | {contentType: "audio/mpeg", audioBase64} (Polly reads the match aloud); 403 not a member, 404 no group or before the draw, 503 if Polly fails |
+| DELETE /groups/{id} | deleteGroup | organiser | none | 204, no body. Deletes META, every MEMBER# (and so their GSI1 rows), EXCL#, MATCH# and INVITE#; 403 not organiser, 404 no such group |
+| GET /groups/{id}/gift-ideas | getGiftIdeas | members | none | {ideas: [{idea, why, approxPrice}]} (1 to 4 ideas, approxPrice integer rupees <= budget); 403 not a member, 404 no group or before the draw, 503 if Bedrock fails. NOT DEPLOYED until EnableGiftIdeas=true |
 
 ## DynamoDB table "SecretSanta"
 String keys PK, SK. Index GSI1 on GSI1PK / GSI1SK (projection ALL) for "my groups".
-- GROUP#<groupId> / META: name, budget, exchangeDate, organiserId, inviteCode, status ("open" | "drawn"), memberCount (1 at create, +1 per join in the same transaction), createdAt
+- GROUP#<groupId> / META: name, budget, exchangeDate, organiserId, inviteCode, status ("open" | "drawn" | "deleting", the last only while deleteGroup runs, so joins and draws fail), memberCount (1 at create, +1 per join in the same transaction), createdAt
 - GROUP#<groupId> / MEMBER#<userId>: displayName, wishlist {items, note}, joinedAt, groupName, isOrganiser, GSI1PK = USER#<userId>, GSI1SK = GROUP#<groupId>
 - GROUP#<groupId> / EXCL#<a>#<b>: a, b (ids sorted so a pair is stored once)
 - GROUP#<groupId> / MATCH#<santaId>: gifteeId
@@ -71,8 +75,9 @@ secret-santa-sorted/
     template.yaml          SAM: table, user pool, client, HTTP API, functions
     samconfig.toml         region ap-southeast-2, stack secret-santa, profile ishan-dev
     functions/<name>/index.mjs
-    lib/                   http.mjs, auth.mjs, db.mjs, draw.mjs, draw.test.mjs
+    lib/                   http.mjs, auth.mjs, db.mjs, draw.mjs, deleteGroup.mjs, speech.mjs, giftIdeas.mjs + *.test.mjs
     scripts/smoke.sh       curl checks against the deployed API
+    scripts/cleanup-smoke.mjs  deletes groups whose members are all smoke users (dry run unless --delete)
   docs/                    PROGRESS.md, draw.md, ai-tools.md, writeup.md, video-script.md
 ```
 Shared code in backend/lib is reached from each function. Use SAM esbuild builds (Metadata BuildMethod: esbuild, Format: esm, OutExtension .js=.mjs) or put lib inside a Lambda layer; pick esbuild unless it fights back.
@@ -102,4 +107,4 @@ Harshita needs: ...
 Ishan pastes that block into the project chat. Decisions made in the project chat come back here as edits to this file.
 
 ## Current status
-Update this line each day: Sat 19 Dec 00:00: all 8 routes live in ap-southeast-2, full smoke suite passing, docs drafted; next: Amplify Hosting + CORS, frontend switched to real API, video.
+Update this line each day: Sat 19 Dec midday: 10 routes live in ap-southeast-2 (the 8 core + DELETE group + Polly voice), frontend on the real API at the Amplify URL; gift-ideas waits on Bedrock account verification (cutoff 3 PM IST); next: video.

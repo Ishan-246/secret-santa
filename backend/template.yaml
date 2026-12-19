@@ -2,6 +2,24 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Secret Santa, Sorted. Backend for Winter Hacks 2026.
 
+Parameters:
+  # Gift ideas (Bedrock) stays out of the stack until the account can call
+  # Bedrock. Turn on with: sam deploy --parameter-overrides EnableGiftIdeas=true
+  EnableGiftIdeas:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+  # Cross-region inference profile (Sydney + Melbourne) and the model behind it.
+  GiftIdeasProfileId:
+    Type: String
+    Default: au.anthropic.claude-haiku-5-5
+  GiftIdeasModelId:
+    Type: String
+    Default: anthropic.claude-haiku-5-5
+
+Conditions:
+  GiftIdeasEnabled: !Equals [!Ref EnableGiftIdeas, "true"]
+
 # Settings shared by every Lambda function in this template.
 # Note: the esbuild settings (BuildMethod, Format, OutExtension) live in each
 # function's Metadata block, because SAM does not allow Metadata in Globals.
@@ -119,6 +137,7 @@ Resources:
           - GET
           - POST
           - PUT
+          - DELETE
           - OPTIONS
         MaxAge: 600
 
@@ -341,6 +360,118 @@ Resources:
           - "@aws-sdk/*"
         EntryPoints:
           - functions/runDraw/index.mjs
+
+  DeleteGroupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /groups/{id}
+            Method: DELETE
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/deleteGroup/index.mjs
+
+  # Polly reads the caller's match aloud. Polly's SynthesizeSpeech has no
+  # resource to scope to (only lexicons, which we don't use), so the policy
+  # allows that one action and nothing else.
+  GetMatchVoiceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Timeout: 15
+      Environment:
+        Variables:
+          VOICE_ID: Kajal
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref Table
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /groups/{id}/my-match/voice
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/getMatchVoice/index.mjs
+
+  # Bedrock gift ideas. Only created when EnableGiftIdeas=true.
+  # IAM: invoke the one inference profile, plus the model it routes to in
+  # Sydney and Melbourne, and the model only when called through that profile.
+  GetGiftIdeasFunction:
+    Type: AWS::Serverless::Function
+    Condition: GiftIdeasEnabled
+    Properties:
+      Timeout: 20
+      Environment:
+        Variables:
+          MODEL_ID: !Ref GiftIdeasProfileId
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref Table
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${GiftIdeasProfileId}
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:aws:bedrock:ap-southeast-2::foundation-model/${GiftIdeasModelId}
+                - !Sub arn:aws:bedrock:ap-southeast-4::foundation-model/${GiftIdeasModelId}
+              Condition:
+                StringEquals:
+                  bedrock:InferenceProfileArn: !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${GiftIdeasProfileId}
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /groups/{id}/gift-ideas
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Target: es2022
+        Minify: false
+        Sourcemap: false
+        External:
+          - "@aws-sdk/*"
+        EntryPoints:
+          - functions/getGiftIdeas/index.mjs
 
 Outputs:
   ApiUrl:

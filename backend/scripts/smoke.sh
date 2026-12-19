@@ -349,6 +349,111 @@ if run emptyWishlist; then
   done
 fi
 
+if run deleteGroup; then
+  # A drawn group with a wishlist: every item, the invite and the index rows must go.
+  new_group "Smoke Delete Drawn"
+  join 2 "$CODE"
+  join 3 "$CODE"
+  must 200 2 PUT "/groups/$GROUP/wishlist" '{"items":["socks"],"note":""}'
+  must 200 1 POST "/groups/$GROUP/draw"
+  check "deleteGroup by member -> 403" 403 2 DELETE "/groups/$GROUP"
+  check "group still there after 403" 200 2 GET "/groups/$GROUP" '"status":"drawn"'
+  check "deleteGroup unknown group -> 404" 404 1 DELETE "/groups/$NO_SUCH_GROUP"
+  check "deleteGroup not a group id -> 404" 404 1 DELETE "/groups/not-a-group"
+  check "deleteGroup organiser -> 204" 204 1 DELETE "/groups/$GROUP"
+  check "getGroup after delete -> 404" 404 1 GET "/groups/$GROUP"
+  check "getGroup member after delete -> 404" 404 2 GET "/groups/$GROUP"
+  check "my-match after delete -> 404" 404 3 GET "/groups/$GROUP/my-match"
+  check "join with old code after delete -> 404" 404 3 POST /join "{\"inviteCode\":\"$CODE\",\"displayName\":\"Smoke 3\"}"
+  check "deleteGroup twice -> 404" 404 1 DELETE "/groups/$GROUP"
+  left="$(aws_ dynamodb query --table-name SecretSanta --key-condition-expression 'PK = :pk' \
+    --expression-attribute-values "{\":pk\":{\"S\":\"GROUP#$GROUP\"}}" --select COUNT --query Count --output text)"
+  invite="$(aws_ dynamodb get-item --table-name SecretSanta --key "{\"PK\":{\"S\":\"INVITE#$CODE\"},\"SK\":{\"S\":\"INVITE\"}}" --output text)"
+  if [ "$left" = 0 ] && [ -z "$invite" ]; then
+    echo "PASS no items left in the table for the deleted group (or its invite)"
+  else
+    echo "FAIL $left group items left, invite: '$invite'"
+    FAILURES=$((FAILURES + 1))
+  fi
+  # The "my groups" index updates a moment later, so allow a few seconds.
+  gone=""
+  for _ in 1 2 3 4 5; do
+    call 2 GET /groups
+    if [ "$STATUS" = 200 ] && ! grep -qF "$GROUP" "$BODY_FILE"; then gone=1; break; fi
+    sleep 1
+  done
+  if [ -n "$gone" ]; then echo "PASS deleted group gone from member's list"; else echo "FAIL deleted group still in member's list"; FAILURES=$((FAILURES + 1)); fi
+
+  # An open group with an off-limits pair: EXCL items go too.
+  new_group "Smoke Delete Open"
+  join 2 "$CODE"
+  login 1; login 2
+  must 200 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
+  check "deleteGroup open group with a pair -> 204" 204 1 DELETE "/groups/$GROUP"
+  left="$(aws_ dynamodb query --table-name SecretSanta --key-condition-expression 'PK = :pk' \
+    --expression-attribute-values "{\":pk\":{\"S\":\"GROUP#$GROUP\"}}" --select COUNT --query Count --output text)"
+  if [ "$left" = 0 ]; then echo "PASS no items left (pairs included)"; else echo "FAIL $left items left"; FAILURES=$((FAILURES + 1)); fi
+fi
+
+if run voice; then
+  new_group "Smoke Voice"
+  join 2 "$CODE"
+  join 3 "$CODE"
+  must 200 2 PUT "/groups/$GROUP/wishlist" '{"items":["woollen socks","a mystery novel"],"note":"blue please"}'
+  check "voice before draw -> 404" 404 1 GET "/groups/$GROUP/my-match/voice"
+  new_group_id="$GROUP"
+  new_group "Smoke Voice Other"
+  check "voice non-member -> 403" 403 3 GET "/groups/$GROUP/my-match/voice"
+  GROUP="$new_group_id"
+  check "voice unknown group -> 404" 404 1 GET "/groups/$NO_SUCH_GROUP/my-match/voice"
+  must 200 1 POST "/groups/$GROUP/draw"
+  for n in 1 2 3; do
+    check "voice user $n after draw" 200 "$n" GET "/groups/$GROUP/my-match/voice" '"contentType":"audio/mpeg"'
+    # Valid MP3: starts with an ID3 tag or an MPEG frame header, and is not tiny.
+    if node -e '
+      const b = Buffer.from(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).audioBase64, "base64");
+      const mp3 = b.subarray(0, 3).toString() === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0);
+      process.exit(mp3 && b.length > 5000 ? 0 : 1);
+    ' "$BODY_FILE"; then
+      echo "PASS voice user $n is a real MP3"
+    else
+      echo "FAIL voice user $n is not a valid MP3"
+      FAILURES=$((FAILURES + 1))
+    fi
+  done
+fi
+
+if run giftIdeas; then
+  if [ "${SMOKE_GIFT_IDEAS:-0}" != 1 ]; then
+    echo "SKIP giftIdeas (deployed only with EnableGiftIdeas=true; then run with SMOKE_GIFT_IDEAS=1)"
+  else
+    new_group "Smoke Gifts"
+    join 2 "$CODE"
+    join 3 "$CODE"
+    must 200 2 PUT "/groups/$GROUP/wishlist" '{"items":["woollen socks","a mystery novel"],"note":"loves tea"}'
+    check "gift ideas before draw -> 404" 404 1 GET "/groups/$GROUP/gift-ideas"
+    drawn_group="$GROUP"
+    new_group "Smoke Gifts Other"
+    check "gift ideas non-member -> 403" 403 3 GET "/groups/$GROUP/gift-ideas"
+    GROUP="$drawn_group"
+    must 200 1 POST "/groups/$GROUP/draw"
+    for n in 1 2 3; do
+      check "gift ideas user $n" 200 "$n" GET "/groups/$GROUP/gift-ideas" '"ideas":['
+      if node -e '
+        const { ideas } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        const ok = ideas.length >= 1 && ideas.length <= 4 && ideas.every((i) =>
+          typeof i.idea === "string" && i.idea && typeof i.why === "string" && Number.isInteger(i.approxPrice) && i.approxPrice > 0 && i.approxPrice <= 500);
+        process.exit(ok ? 0 : 1);
+      ' "$BODY_FILE"; then
+        echo "PASS gift ideas user $n: well-formed and within budget"
+      else
+        echo "FAIL gift ideas user $n: bad shape or over budget"
+        FAILURES=$((FAILURES + 1))
+      fi
+    done
+  fi
+fi
+
 echo
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES check(s) failed"

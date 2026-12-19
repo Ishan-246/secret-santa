@@ -7,7 +7,9 @@ profile = "ishan-dev"
 
 [default.build.parameters]
 cached = true
-parallel = true
+# Not parallel: with build_in_source every function runs npm in the same
+# folder, and parallel runs lock node_modules on Windows (npm EBUSY).
+parallel = false
 # Build with esbuild directly in backend/ using its node_modules. The default
 # (copy to a temp folder) fails on Windows deleting the temp esbuild.exe.
 build_in_source = true

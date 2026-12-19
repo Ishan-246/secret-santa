@@ -7,7 +7,8 @@ Running Secret Santa over a group chat means one person draws the names and so k
 1. The **organiser** creates a group with a name, a budget in rupees and an exchange date, then shares the invite link.
 2. **Friends** sign in, join and write a private wishlist.
 3. The organiser marks **off-limits pairs** (a couple, siblings) and presses **Draw**.
-4. A Lambda computes a fair draw. **Each person sees only who they are gifting and that person's wishlist.** Nobody, not even the organiser, sees anyone else's pairing.
+4. A Lambda computes a fair draw. **Each person sees only who they are gifting and that person's wishlist.** Nobody, not even the organiser, sees anyone else's pairing. Amazon Polly can read your match aloud.
+5. After the exchange, the organiser can delete the group and everything in it.
 
 Live app: **[https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com)** · Demo video: _YouTube link to be added_ · Writeup: [docs/writeup.md](docs/writeup.md)
 
@@ -22,9 +23,10 @@ Amazon API Gateway HTTP API  (JWT authorizer checks the token on every route)
    |
    v
 AWS Lambda, Node.js 22, one function per route
-   |
-   v
-Amazon DynamoDB, one table "SecretSanta" (on-demand)
+   |                \
+   v                 -> Amazon Polly (reads your match aloud)
+Amazon DynamoDB,     -> Amazon Bedrock, Claude Haiku (gift ideas; switched on once Bedrock access is approved)
+one table "SecretSanta" (on-demand)
    + Amazon CloudWatch Logs for every function
 ```
 
@@ -32,7 +34,7 @@ Everything in the backend is defined in one AWS SAM template, [`backend/template
 
 ## API
 
-Every route needs the Cognito ID token in the `Authorization` header. Errors are `{"error": "message"}` with 400, 403, 404, 409 or 422.
+Every route needs the Cognito ID token in the `Authorization` header. Errors are `{"error": "message"}` with 400, 403, 404, 409, 422, or 503 when Polly or Bedrock is unavailable.
 
 | Route | Who | Does |
 |---|---|---|
@@ -44,6 +46,9 @@ Every route needs the Cognito ID token in the `Authorization` header. Errors are
 | `POST /groups/{id}/exclusions` | organiser | mark two members as off-limits `{a, b}` |
 | `POST /groups/{id}/draw` | organiser | run the draw (3+ members) |
 | `GET /groups/{id}/my-match` | members | who you are gifting and their wishlist (404 before the draw) |
+| `GET /groups/{id}/my-match/voice` | members | `{contentType, audioBase64}`: an MP3 of Amazon Polly reading your match (404 before the draw) |
+| `DELETE /groups/{id}` | organiser | deletes the group and everything in it; 204 |
+| `GET /groups/{id}/gift-ideas` | members | `{ideas: [{idea, why, approxPrice}]}` from Amazon Bedrock, within budget (404 before the draw). Deployed only with `EnableGiftIdeas=true` |
 
 The full contract is in [CLAUDE.md](CLAUDE.md#api-contract-do-not-change-without-telling-ishan-and-updating-this-file).
 
@@ -55,11 +60,12 @@ A Fisher-Yates shuffle using `crypto.randomInt`, arranged into a single gift cir
 
 ```
 backend/
-  template.yaml            SAM: table, Cognito, HTTP API, 8 Lambdas
+  template.yaml            SAM: table, Cognito, HTTP API, Lambdas, IAM
   samconfig.toml           stack secret-santa, region ap-southeast-2
   functions/<route>/       one Lambda per route
-  lib/                     shared code: http, auth, db, draw (+ tests)
+  lib/                     shared code: http, auth, db, draw, deleteGroup, speech, giftIdeas (+ tests)
   scripts/smoke.sh         end-to-end checks against the live API
+  scripts/cleanup-smoke.mjs  removes groups made only by the smoke-test users
 frontend/                  React (Vite) app (branch harshita/screens)
 docs/                      draw.md, writeup.md, video-script.md, ai-tools.md, PROGRESS.md
 ```

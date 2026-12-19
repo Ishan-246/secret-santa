@@ -63,6 +63,24 @@ export async function loadGroupForOrganiser(groupId, userId) {
   return meta;
 }
 
+// For routes that build on the caller's match (voice, gift ideas).
+// 404 no group, 403 not a member, 404 before the draw.
+// Reads only MATCH#<callerId> and that one giftee, never other pairings.
+export async function loadMyMatch(groupId, userId) {
+  const { meta } = await loadGroupForMember(groupId, userId);
+  const match = await getItem(keys.match(groupId, userId));
+  if (!match) throw new HttpError(404, 'No match yet: the draw has not happened');
+  const giftee = await getItem(keys.member(groupId, match.gifteeId));
+  if (!giftee) throw new Error('Match points to a missing member');
+  return {
+    meta,
+    giftee: {
+      displayName: giftee.displayName,
+      wishlist: { items: giftee.wishlist?.items ?? [], note: giftee.wishlist?.note ?? '' },
+    },
+  };
+}
+
 // When a TransactWriteItems fails, DynamoDB says why for each item, in order.
 // Returns e.g. ['None', 'ConditionalCheckFailed'], or [] for other errors.
 export function cancellationCodes(err) {
