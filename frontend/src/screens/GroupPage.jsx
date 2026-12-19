@@ -23,7 +23,9 @@ export default function GroupPage() {
   const [pairA, setPairA] = useState('')
   const [pairB, setPairB] = useState('')
   const [pairError, setPairError] = useState('')
+  const [pairSaving, setPairSaving] = useState(false)
 
+  const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [drawing, setDrawing] = useState(false)
   const [drawError, setDrawError] = useState('')
@@ -32,9 +34,10 @@ export default function GroupPage() {
     try {
       const data = await getGroup(id)
       setGroup(data)
-      if (data.myWishlist) {
-        setItems(data.myWishlist.items.join('\n'))
-        setNote(data.myWishlist.note)
+      const mine = data.myWishlist || data.wishlist
+      if (mine) {
+        setItems(Array.isArray(mine.items) ? mine.items.join('\n') : '')
+        setNote(mine.note || '')
       }
     } catch (err) {
       setError(err.message)
@@ -62,6 +65,7 @@ export default function GroupPage() {
 
   async function onAddPair() {
     setPairError('')
+    setPairSaving(true)
     try {
       await addExclusion(id, { a: pairA, b: pairB })
       setPairA('')
@@ -69,6 +73,18 @@ export default function GroupPage() {
       await load()
     } catch (err) {
       setPairError(err.message)
+    } finally {
+      setPairSaving(false)
+    }
+  }
+
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + '/join/' + group.inviteCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
     }
   }
 
@@ -139,6 +155,16 @@ export default function GroupPage() {
           </div>
         </div>
       </div>
+
+      {group.isOrganiser && group.inviteCode && isOpen && (
+        <div className="tag" style={{ marginBottom: 24 }}>
+          <div className="tag-label">Invite link</div>
+          <p className="code">{window.location.origin + '/join/' + group.inviteCode}</p>
+          <button className="btn" type="button" onClick={copyInvite}>
+            {copied ? 'Copied' : 'Copy link'}
+          </button>
+        </div>
+      )}
 
       {!isOpen && (
         <Link className="btn btn-draw" to={'/groups/' + id + '/match'} style={{ marginBottom: 26 }}>
@@ -223,8 +249,13 @@ export default function GroupPage() {
                 ))}
               </select>
             </div>
-            <button className="btn" type="button" onClick={onAddPair} disabled={!pairA || !pairB}>
-              Add pair
+            <button
+              className="btn"
+              type="button"
+              onClick={onAddPair}
+              disabled={pairSaving || !pairA || !pairB}
+            >
+              {pairSaving ? 'Adding...' : 'Add pair'}
             </button>
           </div>
 

@@ -1,15 +1,9 @@
-// The ONLY file that talks to data.
-//
-// LIVE ON AWS (real calls):  POST /groups  (create group)
-//                            POST /join    (join with an invite code)
-// STILL FAKE (from fakeData.js): my groups, group page, wishlist,
-//   off-limits pairs, draw, my match.
-//
-// As Ishan turns each route on, move that function from the FAKE section
-// to the REAL section below. No screen needs to change either way.
+// The ONLY file that talks to data. Every call below is the real AWS API.
+// Base URL comes from VITE_API_URL in frontend/.env.local.
+// Every request carries the Cognito ID token as "Authorization: Bearer <token>".
+// The API returns errors as {"error": "message"} with a status code.
 
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { store, FAKE_USER_ID } from './fakeData.js'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -20,18 +14,10 @@ export class ApiError extends Error {
   }
 }
 
-const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
-
-function me() {
-  return FAKE_USER_ID
-}
-
-// ---------------------------------------------------------------- real API
-
 async function idToken() {
   const session = await fetchAuthSession()
   const token = session?.tokens?.idToken?.toString()
-  if (!token) throw new ApiError(401, 'You are signed out. Please sign in again.')
+  if (!token) throw new ApiError(401, 'You have been signed out. Please sign in again.')
   return token
 }
 
@@ -49,7 +35,7 @@ async function request(method, path, body) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, 'Could not reach the server. Check your connection.')
+    throw new ApiError(0, "Can't reach the North Pole right now. Check your connection and try again.")
   }
 
   const text = await response.text()
@@ -68,38 +54,47 @@ async function request(method, path, body) {
   return data
 }
 
-// POST /groups  -- LIVE
+// Swap the server's wording for something friendlier, per status code.
+// Any status not listed keeps whatever the server said.
+function dress(err, overrides = {}) {
+  if (!(err instanceof ApiError)) return err
+  const shared = {
+    0: "Can't reach the North Pole right now. Check your connection and try again.",
+    401: 'You have been signed out. Please sign in again.',
+    500: 'Something went wrong at the workshop. Please try again in a moment.',
+  }
+  const message = overrides[err.status] || shared[err.status]
+  return message ? new ApiError(err.status, message) : err
+}
+
+// GET /groups
+export async function getMyGroups() {
+  try {
+    return await request('GET', '/groups')
+  } catch (err) {
+    throw dress(err)
+  }
+}
+
+// POST /groups
 export async function createGroup({ name, budget, exchangeDate, displayName }) {
   if (!name || !displayName) throw new ApiError(400, 'Please fill in every field.')
   if (!(Number(budget) > 0)) throw new ApiError(400, 'Budget must be more than zero.')
   if (!exchangeDate) throw new ApiError(400, 'Please pick an exchange date.')
 
-  const result = await request('POST', '/groups', {
-    name,
-    budget: Number(budget),
-    exchangeDate,
-    displayName,
-  })
-
-  // Mirror it into the fake store so the screens that are still on fake data
-  // can show the group you just made. Remove this once GET /groups is live.
-  store.groups[result.groupId] = {
-    groupId: result.groupId,
-    name,
-    budget: Number(budget),
-    exchangeDate,
-    status: 'open',
-    organiserId: me(),
-    inviteCode: result.inviteCode,
-    members: [{ userId: me(), displayName, wishlist: { items: [], note: '' } }],
-    exclusions: [],
-    matches: {},
+  try {
+    return await request('POST', '/groups', {
+      name: name.trim(),
+      budget: Number(budget),
+      exchangeDate,
+      displayName: displayName.trim(),
+    })
+  } catch (err) {
+    throw dress(err)
   }
-
-  return result
 }
 
-// POST /join  -- LIVE
+// POST /join
 export async function joinGroup({ inviteCode, displayName }) {
   const name = (displayName || '').trim()
   if (!name) throw new ApiError(400, 'Please enter your name')
@@ -110,137 +105,74 @@ export async function joinGroup({ inviteCode, displayName }) {
       displayName: name,
     })
   } catch (err) {
-    if (err instanceof ApiError) {
-      if (err.status === 404) throw new ApiError(404, "That invite code doesn't exist")
-      if (err.status === 409) {
-        throw new ApiError(409, "You're already in this group, or names have already been drawn")
-      }
-      if (err.status === 400) throw new ApiError(400, 'Please enter your name')
-    }
-    throw err
+    throw dress(err, {
+      400: 'Please enter your name',
+      404: "That invite code doesn't exist",
+      409: "You're already in this group, or names have already been drawn",
+    })
   }
-}
-
-// ---------------------------------------------------------------- fake, for now
-
-function mustGetGroup(groupId) {
-  const group = store.groups[groupId]
-  if (!group) throw new ApiError(404, 'Group not found.')
-  if (!group.members.some((m) => m.userId === me())) {
-    throw new ApiError(403, 'You are not a member of this group.')
-  }
-  return group
-}
-
-function publicMember(m) {
-  return {
-    userId: m.userId,
-    displayName: m.displayName,
-    hasWishlist: m.wishlist.items.length > 0 || m.wishlist.note.trim() !== '',
-  }
-}
-
-// GET /groups
-export async function getMyGroups() {
-  await wait()
-  return Object.values(store.groups)
-    .filter((g) => g.members.some((m) => m.userId === me()))
-    .map((g) => ({
-      groupId: g.groupId,
-      name: g.name,
-      isOrganiser: g.organiserId === me(),
-    }))
 }
 
 // GET /groups/{id}
 export async function getGroup(groupId) {
-  await wait()
-  const group = mustGetGroup(groupId)
-  const isOrganiser = group.organiserId === me()
-  const mine = group.members.find((m) => m.userId === me())
-  return {
-    name: group.name,
-    budget: group.budget,
-    exchangeDate: group.exchangeDate,
-    status: group.status,
-    isOrganiser,
-    members: group.members.map(publicMember),
-    exclusions: isOrganiser ? group.exclusions : undefined,
-    myWishlist: mine ? mine.wishlist : undefined,
+  try {
+    return await request('GET', `/groups/${groupId}`)
+  } catch (err) {
+    throw dress(err, {
+      403: "This group isn't yours to peek at. Ask the organiser for an invite link.",
+      404: 'That group has vanished up the chimney.',
+    })
   }
 }
 
 // PUT /groups/{id}/wishlist
 export async function saveWishlist(groupId, { items, note }) {
-  await wait()
-  const group = mustGetGroup(groupId)
-  const mine = group.members.find((m) => m.userId === me())
-  mine.wishlist = { items, note }
-  return { ok: true }
+  try {
+    return await request('PUT', `/groups/${groupId}/wishlist`, { items, note })
+  } catch (err) {
+    throw dress(err, {
+      403: 'You need to join this group before you can write a wishlist.',
+      404: 'That group has vanished up the chimney.',
+    })
+  }
 }
 
 // POST /groups/{id}/exclusions
 export async function addExclusion(groupId, { a, b }) {
-  await wait()
-  const group = mustGetGroup(groupId)
-  if (group.organiserId !== me()) throw new ApiError(403, 'Only the organiser can do that.')
   if (!a || !b || a === b) throw new ApiError(400, 'Pick two different people.')
-  const already = group.exclusions.some(
-    (e) => (e.a === a && e.b === b) || (e.a === b && e.b === a)
-  )
-  if (!already) group.exclusions.push({ a, b })
-  return { ok: true }
+  try {
+    return await request('POST', `/groups/${groupId}/exclusions`, { a, b })
+  } catch (err) {
+    throw dress(err, {
+      403: 'Only the organiser can set who must not draw each other.',
+      404: 'That group has vanished up the chimney.',
+      409: 'Names have already been drawn, so the pairs are final.',
+    })
+  }
 }
 
 // POST /groups/{id}/draw
 export async function runDraw(groupId) {
-  await wait(600)
-  const group = mustGetGroup(groupId)
-  if (group.organiserId !== me()) throw new ApiError(403, 'Only the organiser can draw.')
-  if (group.status === 'drawn') throw new ApiError(409, 'Names have already been drawn.')
-
-  const ids = group.members.map((m) => m.userId)
-  if (ids.length < 3) throw new ApiError(422, 'You need at least 3 members to draw.')
-
-  const blocked = (x, y) =>
-    group.exclusions.some((e) => (e.a === x && e.b === y) || (e.a === y && e.b === x))
-
-  for (let attempt = 0; attempt < 1000; attempt++) {
-    const order = [...ids]
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[order[i], order[j]] = [order[j], order[i]]
-    }
-    const pairs = {}
-    let ok = true
-    for (let i = 0; i < order.length; i++) {
-      const santa = order[i]
-      const giftee = order[(i + 1) % order.length]
-      if (blocked(santa, giftee)) {
-        ok = false
-        break
-      }
-      pairs[santa] = giftee
-    }
-    if (ok) {
-      group.matches = pairs
-      group.status = 'drawn'
-      return { status: 'drawn' }
-    }
+  try {
+    return await request('POST', `/groups/${groupId}/draw`)
+  } catch (err) {
+    // 422 keeps the server's wording: it explains exactly why no draw is possible.
+    throw dress(err, {
+      403: 'Only the organiser can draw the names.',
+      404: 'That group has vanished up the chimney.',
+      409: 'Names have already been drawn for this group.',
+    })
   }
-  throw new ApiError(422, 'No fair draw is possible with these off-limits pairs; remove one.')
 }
 
 // GET /groups/{id}/my-match
 export async function getMyMatch(groupId) {
-  await wait()
-  const group = mustGetGroup(groupId)
-  const gifteeId = group.matches[me()]
-  if (!gifteeId) throw new ApiError(404, 'The draw has not happened yet.')
-  const giftee = group.members.find((m) => m.userId === gifteeId)
-  return {
-    giftee: { displayName: giftee.displayName, wishlist: giftee.wishlist },
-    budget: group.budget,
-    exchangeDate: group.exchangeDate,
+  try {
+    return await request('GET', `/groups/${groupId}/my-match`)
+  } catch (err) {
+    throw dress(err, {
+      403: "You're not in this group, so there's no match waiting for you.",
+      404: "Names haven't been drawn yet \u{1F385}",
+    })
   }
 }
