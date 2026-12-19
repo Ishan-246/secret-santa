@@ -1,15 +1,15 @@
 // SCREEN 5 - Group page (route "/groups/:id")
-// Everyone sees: the facts, the members, their own wishlist editor.
-// The organiser also sees: off-limits pairs and the Draw button.
 
 import { useEffect, useState, useCallback } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { getGroup, saveWishlist, addExclusion, runDraw } from '../api.js'
-import { rupees, prettyDate } from '../format.js'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { getGroup, saveWishlist, addExclusion, runDraw, deleteGroup } from '../api.js'
+import { rupees, prettyDate, initials, avatarColour } from '../format.js'
 import { Loading, Notice } from '../art.jsx'
+import Countdown from '../Countdown.jsx'
 
 export default function GroupPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
 
   const [group, setGroup] = useState(null)
   const [error, setError] = useState('')
@@ -29,6 +29,10 @@ export default function GroupPage() {
   const [confirming, setConfirming] = useState(false)
   const [drawing, setDrawing] = useState(false)
   const [drawError, setDrawError] = useState('')
+
+  const [askDelete, setAskDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +67,16 @@ export default function GroupPage() {
     }
   }
 
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + '/join/' + group.inviteCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
   async function onAddPair() {
     setPairError('')
     setPairSaving(true)
@@ -75,16 +89,6 @@ export default function GroupPage() {
       setPairError(err.message)
     } finally {
       setPairSaving(false)
-    }
-  }
-
-  async function copyInvite() {
-    try {
-      await navigator.clipboard.writeText(window.location.origin + '/join/' + group.inviteCode)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
     }
   }
 
@@ -102,6 +106,18 @@ export default function GroupPage() {
     }
   }
 
+  async function onDelete() {
+    setDeleteError('')
+    setDeleting(true)
+    try {
+      await deleteGroup(id)
+      navigate('/', { state: { toast: 'Group deleted' } })
+    } catch (err) {
+      setDeleteError(err.message)
+      setDeleting(false)
+    }
+  }
+
   if (error) {
     return (
       <>
@@ -115,7 +131,7 @@ export default function GroupPage() {
     return (
       <>
         <Link className="crumb" to="/">All my groups</Link>
-        <Loading text="Loading the group..." />
+        <Loading text="Unwrapping the details..." />
       </>
     )
   }
@@ -127,9 +143,12 @@ export default function GroupPage() {
 
   const enoughMembers = group.members.length >= 3
   const isOpen = group.status === 'open'
+  const ready = group.members.filter((m) => m.hasWishlist).length
+  const total = group.members.length
+  const pct = total ? Math.round((ready / total) * 100) : 0
 
   return (
-    <>
+    <div className="wide">
       <Link className="crumb" to="/">All my groups</Link>
 
       <h1>{group.name}</h1>
@@ -139,175 +158,235 @@ export default function GroupPage() {
         </span>
       </p>
 
-      <div className="sheet sheet-tight">
-        <div className="facts">
-          <div>
-            <div className="fact-k">Budget</div>
-            <div className="fact-v">{rupees(group.budget)}</div>
-          </div>
-          <div>
-            <div className="fact-k">Exchange</div>
-            <div className="fact-v">{prettyDate(group.exchangeDate)}</div>
-          </div>
-          <div>
-            <div className="fact-k">Members</div>
-            <div className="fact-v">{group.members.length}</div>
-          </div>
-        </div>
-      </div>
+      <Countdown exchangeDate={group.exchangeDate} />
 
-      {group.isOrganiser && group.inviteCode && isOpen && (
-        <div className="tag" style={{ marginBottom: 24 }}>
-          <div className="tag-label">Invite link</div>
-          <p className="code">{window.location.origin + '/join/' + group.inviteCode}</p>
-          <button className="btn" type="button" onClick={copyInvite}>
-            {copied ? 'Copied' : 'Copy link'}
-          </button>
-        </div>
-      )}
-
-      {!isOpen && (
-        <Link className="btn btn-draw" to={'/groups/' + id + '/match'} style={{ marginBottom: 26 }}>
-          See who you are gifting
-        </Link>
-      )}
-
-      <div className="sheet">
-        <h2>Who is in</h2>
-        <ul className="roster">
-          {group.members.map((m) => (
-            <li key={m.userId}>
-              <span>{m.displayName}</span>
-              {m.hasWishlist
-                ? <span className="yes">Wishlist ready</span>
-                : <span className="no">No wishlist yet</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <form className="sheet" onSubmit={onSaveWishlist}>
-        <h2>Your wishlist</h2>
-        <p className="hint" style={{ marginTop: 0 }}>
-          Only the person gifting you ever sees this.
-        </p>
-        <hr className="perf" />
-
-        <div className="field">
-          <label htmlFor="items">Things you would like, one per line</label>
-          <textarea
-            id="items"
-            value={items}
-            onChange={(e) => setItems(e.target.value)}
-            placeholder={'Warm socks\nA big mug'}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="note">A note for your Santa</label>
-          <input
-            id="note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Anything green"
-          />
-        </div>
-
-        {wishError && <Notice>{wishError}</Notice>}
-        {wishSaved && <Notice kind="good">Wishlist saved.</Notice>}
-
-        <button className="btn btn-go" type="submit" disabled={wishSaving}>
-          {wishSaving ? 'Saving...' : 'Save wishlist'}
-        </button>
-      </form>
-
-      {group.isOrganiser && isOpen && (
-        <div className="sheet">
-          <p className="eyebrow">Organiser only</p>
-          <h2>Who must not draw each other</h2>
-          <p className="hint" style={{ marginTop: 0 }}>
-            Couples, siblings, flatmates. The draw will keep them apart.
-          </p>
-          <hr className="perf" />
-
-          <div className="pair-pick">
-            <div className="field">
-              <label htmlFor="pairA">First person</label>
-              <select id="pairA" value={pairA} onChange={(e) => setPairA(e.target.value)}>
-                <option value="">Choose</option>
-                {group.members.map((m) => (
-                  <option key={m.userId} value={m.userId}>{m.displayName}</option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="pairB">Second person</label>
-              <select id="pairB" value={pairB} onChange={(e) => setPairB(e.target.value)}>
-                <option value="">Choose</option>
-                {group.members.map((m) => (
-                  <option key={m.userId} value={m.userId}>{m.displayName}</option>
-                ))}
-              </select>
-            </div>
-            <button
-              className="btn"
-              type="button"
-              onClick={onAddPair}
-              disabled={pairSaving || !pairA || !pairB}
-            >
-              {pairSaving ? 'Adding...' : 'Add pair'}
-            </button>
-          </div>
-
-          {pairError && <Notice>{pairError}</Notice>}
-
-          {group.exclusions && group.exclusions.length > 0 && (
-            <>
-              <hr className="perf" />
-              <ul className="pairs">
-                {group.exclusions.map((e, i) => (
-                  <li key={i}>{nameOf(e.a)} and {nameOf(e.b)}</li>
-                ))}
-              </ul>
-            </>
-          )}
-
-          <hr className="perf" />
-
-          <h2>Draw the names</h2>
-          {!enoughMembers && (
-            <p className="hint" style={{ marginTop: 0 }}>
-              You need at least 3 members before you can draw. You have {group.members.length}.
-            </p>
-          )}
-
-          {drawError && <Notice>{drawError}</Notice>}
-
-          {!confirming ? (
-            <button
-              className="btn btn-draw"
-              type="button"
-              disabled={!enoughMembers}
-              onClick={() => setConfirming(true)}
-            >
-              Draw names
-            </button>
-          ) : (
-            <div className="confirm">
-              <p><strong>Are you sure? This cannot be undone.</strong></p>
-              <p>No one can join after the draw, and the pairs are final.</p>
-              <div className="btn-row">
-                <button className="btn btn-draw" type="button" onClick={onDraw} disabled={drawing}>
-                  {drawing ? 'Drawing...' : 'Yes, draw now'}
-                </button>
-                <button className="btn" type="button" onClick={() => setConfirming(false)} disabled={drawing}>
-                  Cancel
-                </button>
+      <div className="layout">
+        <div>
+          <div className="sheet sheet-tight">
+            <div className="facts">
+              <div>
+                <div className="fact-k">Budget</div>
+                <div className="fact-v">{rupees(group.budget)}</div>
+              </div>
+              <div>
+                <div className="fact-k">Exchange</div>
+                <div className="fact-v">{prettyDate(group.exchangeDate)}</div>
+              </div>
+              <div>
+                <div className="fact-k">Elves</div>
+                <div className="fact-v">{total}</div>
               </div>
             </div>
+          </div>
+
+          {group.isOrganiser && group.inviteCode && isOpen && (
+            <div className="tag" style={{ marginBottom: 22 }}>
+              <div className="tag-label">Invite link</div>
+              <p className="code">{window.location.origin + '/join/' + group.inviteCode}</p>
+              <button className="btn" type="button" onClick={copyInvite}>
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+          )}
+
+          {!isOpen && (
+            <Link className="btn btn-draw" to={'/groups/' + id + '/match'} style={{ marginBottom: 24 }}>
+              See who you are gifting
+            </Link>
+          )}
+
+          <form className="sheet" onSubmit={onSaveWishlist}>
+            <h2>Your wishlist</h2>
+            <p className="hint" style={{ marginTop: 0 }}>
+              Santa can't read minds, not yet anyway. Only the person gifting you sees this.
+            </p>
+            <hr className="perf" />
+
+            <div className="field">
+              <label htmlFor="items">Things you would like, one per line</label>
+              <textarea
+                id="items"
+                value={items}
+                onChange={(e) => setItems(e.target.value)}
+                placeholder={'Warm socks\nA big mug'}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="note">A note for your Santa</label>
+              <input
+                id="note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Anything green"
+              />
+            </div>
+
+            {wishError && <Notice>{wishError}</Notice>}
+            {wishSaved && <Notice kind="good">Saved. Your Santa will thank you.</Notice>}
+
+            <button className="btn btn-go" type="submit" disabled={wishSaving}>
+              {wishSaving ? 'Saving...' : 'Save wishlist'}
+            </button>
+          </form>
+
+          {group.isOrganiser && isOpen && (
+            <div className="sheet">
+              <p className="eyebrow">Organiser only</p>
+              <h2>Who must not draw each other</h2>
+              <p className="hint" style={{ marginTop: 0 }}>
+                Couples, siblings, flatmates. Anyone who would rather not.
+              </p>
+              <hr className="perf" />
+
+              <div className="pair-pick">
+                <div className="field">
+                  <label htmlFor="pairA">First person</label>
+                  <select id="pairA" value={pairA} onChange={(e) => setPairA(e.target.value)}>
+                    <option value="">Choose</option>
+                    {group.members.map((m) => (
+                      <option key={m.userId} value={m.userId}>{m.displayName}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="pairB">Second person</label>
+                  <select id="pairB" value={pairB} onChange={(e) => setPairB(e.target.value)}>
+                    <option value="">Choose</option>
+                    {group.members.map((m) => (
+                      <option key={m.userId} value={m.userId}>{m.displayName}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={onAddPair}
+                  disabled={pairSaving || !pairA || !pairB}
+                >
+                  {pairSaving ? 'Adding...' : 'Add pair'}
+                </button>
+              </div>
+
+              {pairError && <Notice>{pairError}</Notice>}
+
+              {group.exclusions && group.exclusions.length > 0 && (
+                <>
+                  <hr className="perf" />
+                  <ul className="pairs">
+                    {group.exclusions.map((e, i) => (
+                      <li key={i}>{nameOf(e.a)} and {nameOf(e.b)}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              <hr className="perf" />
+
+              <h2>Draw the names</h2>
+              {!enoughMembers && (
+                <p className="hint" style={{ marginTop: 0 }}>
+                  Three elves minimum. You have {total}, so round up a couple more first.
+                </p>
+              )}
+
+              {drawError && <Notice>{drawError}</Notice>}
+
+              {!confirming ? (
+                <button
+                  className="btn btn-draw"
+                  type="button"
+                  disabled={!enoughMembers}
+                  onClick={() => setConfirming(true)}
+                >
+                  Draw names
+                </button>
+              ) : (
+                <div className="confirm">
+                  <p><strong>Are you sure? This cannot be undone.</strong></p>
+                  <p>No one can join after the draw, and the pairs are final.</p>
+                  <div className="btn-row">
+                    <button className="btn btn-draw" type="button" onClick={onDraw} disabled={drawing}>
+                      {drawing ? 'Drawing...' : 'Yes, draw now'}
+                    </button>
+                    <button className="btn" type="button" onClick={() => setConfirming(false)} disabled={drawing}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {group.isOrganiser && (
+            <div className="danger-zone">
+              <button
+                className="btn-text"
+                type="button"
+                onClick={() => setAskDelete(true)}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting...' : 'Delete this group'}
+              </button>
+            </div>
           )}
         </div>
+
+        <aside className="layout-side">
+          <div className="panel">
+            <h2>Who is in</h2>
+
+            <div className="progress-wrap">
+              <div className="progress-label">
+                <span>{ready} of {total} wishlists ready</span>
+                <span>{pct}%</span>
+              </div>
+              <div className="progress">
+                <span style={{ width: pct + '%' }} />
+              </div>
+            </div>
+
+            <ul className="who rise">
+              {group.members.map((m) => (
+                <li key={m.userId}>
+                  <span className="avatar" style={{ background: avatarColour(m.userId) }} aria-hidden="true">
+                    {initials(m.displayName)}
+                  </span>
+                  <span className="who-name">{m.displayName}</span>
+                  <span className={'who-state ' + (m.hasWishlist ? 'ready' : 'pending')}>
+                    {m.hasWishlist ? 'wishlist ✓' : 'pending'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      {askDelete && (
+        <div className="modal-back" role="dialog" aria-modal="true" aria-label="Delete group">
+          <div className="modal">
+            <h2>Delete {group.name}?</h2>
+            <p>Everyone loses access and this can't be undone.</p>
+
+            {deleteError && <Notice>{deleteError}</Notice>}
+
+            <div className="btn-row">
+              <button className="btn btn-danger" type="button" onClick={onDelete} disabled={deleting}>
+                {deleting ? 'Deleting...' : 'Yes, delete it'}
+              </button>
+              <button
+                className="btn"
+                type="button"
+                onClick={() => { setAskDelete(false); setDeleteError('') }}
+                disabled={deleting}
+              >
+                Keep it
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-    </>
+    </div>
   )
 }

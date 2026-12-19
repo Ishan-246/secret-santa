@@ -5,12 +5,15 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { getMyMatch } from '../api.js'
 import { rupees, prettyDate } from '../format.js'
-import { Loading, Notice } from '../art.jsx'
+import { Confetti, GiftBox, Loading, Notice } from '../art.jsx'
+import Countdown from '../Countdown.jsx'
+import { FEATURES } from '../config.js'
 
 export default function MyMatch() {
   const { id } = useParams()
   const [match, setMatch] = useState(null)
   const [error, setError] = useState('')
+  const [opened, setOpened] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -33,56 +36,92 @@ export default function MyMatch() {
     return (
       <>
         <Link className="crumb" to={'/groups/' + id}>Back to the group</Link>
-        <Loading text="Opening your match..." />
+        <Loading text="Checking the list twice..." />
       </>
     )
   }
 
   const { giftee, budget, exchangeDate } = match
-  const hasItems = giftee.wishlist && giftee.wishlist.items && giftee.wishlist.items.length > 0
-  const hasNote = giftee.wishlist && giftee.wishlist.note && giftee.wishlist.note.trim() !== ''
+  const wishlist = giftee.wishlist || {}
+  const hasItems = Array.isArray(wishlist.items) && wishlist.items.length > 0
+  const hasNote = wishlist.note && wishlist.note.trim() !== ''
+  const showExtras = FEATURES.giftIdeas || FEATURES.hearMatch
 
   return (
     <>
       <Link className="crumb" to={'/groups/' + id}>Back to the group</Link>
 
-      <div className="tag" style={{ marginBottom: 28 }}>
-        <div className="tag-label">You are gifting</div>
-        <p className="giftee">{giftee.displayName}</p>
-        <div className="facts">
-          <div>
-            <div className="fact-k">Budget</div>
-            <div className="fact-v">{rupees(budget)}</div>
+      <div className="reveal">
+        <button
+          className={'giftbox ' + (opened ? 'open' : 'shut')}
+          type="button"
+          onClick={() => setOpened(true)}
+          disabled={opened}
+          aria-label={opened ? 'Present opened' : 'Open your present to see who you are gifting'}
+        >
+          <GiftBox />
+        </button>
+        {opened && <Confetti />}
+        {!opened && <p className="reveal-tap">Tap the box to see who you are gifting</p>}
+      </div>
+
+      {opened && (
+        <div className="revealed">
+          <div className="tag" style={{ marginBottom: 24 }}>
+            <div className="tag-label">You are gifting</div>
+            <p className="giftee">{giftee.displayName}</p>
+            <div className="facts">
+              <div>
+                <div className="fact-k">Budget</div>
+                <div className="fact-v">{rupees(budget)}</div>
+              </div>
+              <div>
+                <div className="fact-k">Exchange</div>
+                <div className="fact-v">{prettyDate(exchangeDate)}</div>
+              </div>
+            </div>
           </div>
-          <div>
-            <div className="fact-k">Exchange</div>
-            <div className="fact-v">{prettyDate(exchangeDate)}</div>
+
+          <Countdown exchangeDate={exchangeDate} />
+
+          <div className="sheet">
+            <h2>What they are hoping for</h2>
+            {hasItems ? (
+              <ul className="wish-list">
+                {wishlist.items.map((item, i) => <li key={i}>{item}</li>)}
+              </ul>
+            ) : (
+              <p className="hint" style={{ marginTop: 0 }}>
+                Nothing on their list yet. You are on your own, good luck.
+              </p>
+            )}
+
+            {hasNote && (
+              <>
+                <hr className="perf" />
+                <div className="fact-k">Their note</div>
+                <p style={{ marginTop: 4, marginBottom: 0 }}>{wishlist.note}</p>
+              </>
+            )}
+
+            {showExtras && (
+              <div className="extras">
+                <p className="extras-title">A bit of help</p>
+                <div className="btn-row">
+                  {FEATURES.giftIdeas && (
+                    <button className="btn" type="button">🎁 Gift ideas</button>
+                  )}
+                  {FEATURES.hearMatch && (
+                    <button className="btn" type="button">🔊 Hear your match</button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
+
+          <p className="hint">Keep it to yourself. That is the whole point.</p>
         </div>
-      </div>
-
-      <div className="sheet">
-        <h2>Their wishlist</h2>
-        {hasItems ? (
-          <ul className="wish-list">
-            {giftee.wishlist.items.map((item, i) => <li key={i}>{item}</li>)}
-          </ul>
-        ) : (
-          <p className="hint" style={{ marginTop: 0 }}>
-            They have not added anything yet.
-          </p>
-        )}
-
-        {hasNote && (
-          <>
-            <hr className="perf" />
-            <div className="fact-k">Their note</div>
-            <p style={{ marginTop: 4, marginBottom: 0 }}>{giftee.wishlist.note}</p>
-          </>
-        )}
-      </div>
-
-      <p className="hint">Keep it to yourself. That is the whole point.</p>
+      )}
     </>
   )
 }

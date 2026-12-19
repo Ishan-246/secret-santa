@@ -2,7 +2,7 @@ import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
 import { signIn, signOut } from 'aws-amplify/auth'
 import '@aws-amplify/ui-react/styles.css'
-import { FairyLights, LostSanta, SantaScene } from './art.jsx'
+import { FairyLights, LostSanta, SantaScene, Snowfall } from './art.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -72,6 +72,8 @@ export default function App() {
     >
       {({ signOut }) => (
         <>
+          <Snowfall />
+          <div className="app-body">
           <header className="masthead">
             <div className="masthead-in">
               <Crest />
@@ -99,6 +101,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
+          </div>
         </>
       )}
     </Authenticator>
