@@ -2,6 +2,8 @@
 
 Winter Hacks 2026 (WeMakeDevs x AWS) · Team: Ishan Dadape (captain, backend) and Harshita (frontend, video)
 
+**Live app:** [https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com) · **Code:** [github.com/Ishan-246/secret-santa](https://github.com/Ishan-246/secret-santa)
+
 ## The problem
 
 Every December, friend groups that have scattered across cities (college friends, cousins, old flatmates) try to run a Secret Santa over a group chat. It usually goes wrong in the same three ways:
@@ -36,7 +38,7 @@ The draw is a Fisher-Yates shuffle with cryptographic randomness, arranged into 
 | **Amazon API Gateway (HTTP API)** | The public HTTPS front door for 8 routes. A JWT authorizer checks the Cognito token on every route before any code runs, so requests without a valid token get a 401 and never reach a Lambda. CORS allows only our frontend origins. |
 | **AWS Lambda** | One Node.js 22 function per route (createGroup, joinGroup, listMyGroups, getGroup, saveWishlist, addExclusion, runDraw, getMyMatch), bundled with esbuild. Each has its own IAM role limited to our one table. The read-only routes get read-only access. |
 | **Amazon DynamoDB** | One on-demand table with a single-table design: group details, members and wishlists, off-limits pairs, matches and invite codes. A secondary index (GSI1) answers "which groups am I in?" with one query. **The draw is saved in one `TransactWriteItems` call:** every match plus the status change, all or nothing, and only if the group is still open with the same member count. Pressing Draw twice can't produce two draws, and a friend joining at the same moment can't end up without a match. Joining uses a transaction too, so the member count is always exact. |
-| **AWS Amplify Hosting** | Builds and hosts the React app straight from our GitHub repo on every push to `main`. |
+| **AWS Amplify Hosting** | Builds and hosts the React app straight from our GitHub repo on every push to `main`, at [https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com). A rewrite rule sends app paths such as invite links (`/join/...`) to `index.html` with status 200, so deep links work. |
 | **Amazon CloudWatch Logs** | Every Lambda writes JSON logs. We used them to debug deploys, and the draw function deliberately logs only counts (members, off-limits pairs), never who drew whom. |
 | **AWS SAM / CloudFormation** | The table, user pool, app client, HTTP API, 8 functions and their IAM roles are all in one template, so anyone can recreate the backend with two commands. |
 | **AWS IAM** | SAM policy templates (`DynamoDBReadPolicy`, `DynamoDBCrudPolicy`) scoped to the single table. No function can touch anything else. |

@@ -23,7 +23,7 @@ Flow: create group -> invite link -> join + wishlist -> off-limits pairs -> draw
 
 ## Stack (region ap-southeast-2, Sydney)
 - Infra as code: AWS SAM, one backend/template.yaml, deployed with `sam build && sam deploy`. Stack name `secret-santa`.
-- Frontend: React (Vite) in /frontend, hosted on AWS Amplify Hosting, connected to the GitHub repo (main branch, app root frontend). Set up in the console, not in SAM.
+- Frontend: React (Vite) in /frontend, hosted on AWS Amplify Hosting, connected to the GitHub repo (main branch, app root frontend). Set up in the console, not in SAM. App id dk8hiufafklw9 (ap-southeast-2), live at https://main.dk8hiufafklw9.amplifyapp.com. Its one custom rule is Amplify's SPA rewrite: regex source matching paths without a file extension -> /index.html, status 200 (a plain /<*> 200 rule would rewrite the JS/CSS bundles too). `aws amplify update-app --custom-rules` replaces the whole list.
 - Sign-in: Amazon Cognito user pool + app client (email sign-in, no client secret), defined in the SAM template. The frontend uses aws-amplify v6 with the Authenticator UI.
 - API: API Gateway HTTP API (AWS::Serverless::HttpApi) with a Cognito JWT authorizer as the default authorizer, and CORS for the Amplify domain and http://localhost:5173 with the Authorization and Content-Type headers.
 - Logic: AWS Lambda, Node.js 22 (nodejs22.x), ES modules (.mjs), AWS SDK v3 with @aws-sdk/lib-dynamodb DynamoDBDocumentClient. One function per route. Use SAM policy templates (DynamoDBReadPolicy, DynamoDBCrudPolicy) scoped to the table.
