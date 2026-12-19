@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { getGroup, saveWishlist, addExclusion, runDraw, deleteGroup } from '../api.js'
 import { rupees, prettyDate, initials, avatarColour } from '../format.js'
-import { Loading, Notice } from '../art.jsx'
+import { EmptyGift, Loading, Notice } from '../art.jsx'
 import Countdown from '../Countdown.jsx'
 
 export default function GroupPage() {
@@ -270,15 +270,17 @@ export default function GroupPage() {
 
               {pairError && <Notice>{pairError}</Notice>}
 
-              {group.exclusions && group.exclusions.length > 0 && (
-                <>
-                  <hr className="perf" />
-                  <ul className="pairs">
-                    {group.exclusions.map((e, i) => (
-                      <li key={i}>{nameOf(e.a)} and {nameOf(e.b)}</li>
-                    ))}
-                  </ul>
-                </>
+              <hr className="perf" />
+              {group.exclusions && group.exclusions.length > 0 ? (
+                <ul className="pairs">
+                  {group.exclusions.map((e, i) => (
+                    <li key={i}>{nameOf(e.a)} and {nameOf(e.b)}</li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyGift title="No awkward pairs yet">
+                  <p>Everyone can draw everyone. Add a pair above if that needs fixing.</p>
+                </EmptyGift>
               )}
 
               <hr className="perf" />
