@@ -2,7 +2,8 @@ import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
 import { signIn, signOut } from 'aws-amplify/auth'
 import '@aws-amplify/ui-react/styles.css'
-import { FairyLights, LostSanta, SantaScene, Snowfall } from './art.jsx'
+import { FairyLights, LostSanta, SantaScene } from './art.jsx'
+import { FestiveBackdrop, Icicles, MusicToggle } from './festive.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -65,6 +66,8 @@ const authServices = {
 
 export default function App() {
   return (
+    <>
+    <FestiveBackdrop />
     <Authenticator
       components={{ Header: SignInHeader }}
       loginMechanisms={['email']}
@@ -72,7 +75,6 @@ export default function App() {
     >
       {({ signOut }) => (
         <>
-          <Snowfall />
           <div className="app-body">
           <header className="masthead">
             <div className="masthead-in">
@@ -83,9 +85,11 @@ export default function App() {
                 </Link>
                 <span className="tagline">Gift exchanges, without the chaos</span>
               </span>
+              <MusicToggle />
               <button className="signout" onClick={signOut}>Sign out</button>
             </div>
             <FairyLights />
+            <Icicles />
           </header>
 
           <main className="main">
@@ -105,5 +109,6 @@ export default function App() {
         </>
       )}
     </Authenticator>
+    </>
   )
 }

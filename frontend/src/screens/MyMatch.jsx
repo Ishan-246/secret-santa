@@ -8,12 +8,21 @@ import { rupees, prettyDate } from '../format.js'
 import { Confetti, GiftBox, Loading, Notice } from '../art.jsx'
 import Countdown from '../Countdown.jsx'
 import { FEATURES } from '../config.js'
+import { playChime } from '../sound.js'
+import { useReducedMotion } from '../festive.jsx'
+
+// Gift-open timeline (ms): wiggle, swirl up, lid pops at the peak, settle.
+const POP_AT = 1050
+const SETTLED_AT = 1500
 
 export default function MyMatch() {
   const { id } = useParams()
   const [match, setMatch] = useState(null)
   const [error, setError] = useState('')
   const [opened, setOpened] = useState(false)
+  const [phase, setPhase] = useState('shut') // shut | opening | done
+  const reduced = useReducedMotion()
+  const timers = useRef([])
   const [voice, setVoice] = useState('idle') // idle | loading | playing | error
   const [voiceError, setVoiceError] = useState('')
   const audioRef = useRef(null) // kept, so a second tap replays without another request
@@ -39,6 +48,25 @@ export default function MyMatch() {
 
   // stop the voice if the person leaves the screen
   useEffect(() => () => audioRef.current?.pause(), [])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+
+  function openPresent() {
+    if (phase !== 'shut') return
+    if (reduced) {
+      // no spinning: a gentle fade-open, chime straight away
+      playChime(0)
+      setOpened(true)
+      setPhase('done')
+      return
+    }
+    // scheduled from the click so the sound is allowed, and lands on the lid pop
+    playChime(POP_AT / 1000)
+    setPhase('opening')
+    timers.current.push(
+      setTimeout(() => setOpened(true), POP_AT),
+      setTimeout(() => setPhase('done'), SETTLED_AT),
+    )
+  }
 
   useEffect(() => {
     let live = true
@@ -78,16 +106,21 @@ export default function MyMatch() {
 
       <div className="reveal">
         <button
-          className={'giftbox ' + (opened ? 'open' : 'shut')}
+          className={'giftbox ' + phase + (opened ? ' open' : '')}
           type="button"
-          onClick={() => setOpened(true)}
-          disabled={opened}
+          onClick={openPresent}
+          disabled={phase !== 'shut'}
           aria-label={opened ? 'Present opened' : 'Open your present to see who you are gifting'}
         >
           <GiftBox />
+          {phase === 'opening' && (
+            <span className="sparkle-ring" aria-hidden="true">
+              {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': i }} />)}
+            </span>
+          )}
         </button>
         {opened && <Confetti />}
-        {!opened && <p className="reveal-tap">Tap the box to see who you are gifting</p>}
+        {!opened && <p className={'reveal-tap' + (phase === 'opening' ? ' hush' : '')}>Tap the box to see who you are gifting</p>}
       </div>
 
       {opened && (

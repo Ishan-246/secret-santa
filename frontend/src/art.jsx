@@ -522,43 +522,6 @@ export function BrokenSnowman() {
   )
 }
 
-// Gentle snow over the whole page. Paused by prefers-reduced-motion in CSS.
-export function Snowfall() {
-  const flakes = [
-    { l: 4, s: 6, d: 13, delay: 0, drift: 30 },
-    { l: 11, s: 4, d: 17, delay: 3, drift: -22 },
-    { l: 19, s: 7, d: 11, delay: 6, drift: 38 },
-    { l: 26, s: 3, d: 19, delay: 1, drift: -16 },
-    { l: 33, s: 5, d: 15, delay: 8, drift: 26 },
-    { l: 41, s: 8, d: 12, delay: 4, drift: -34 },
-    { l: 48, s: 4, d: 18, delay: 10, drift: 20 },
-    { l: 56, s: 6, d: 14, delay: 2, drift: -28 },
-    { l: 63, s: 3, d: 20, delay: 7, drift: 34 },
-    { l: 70, s: 7, d: 12, delay: 11, drift: -20 },
-    { l: 78, s: 5, d: 16, delay: 5, drift: 28 },
-    { l: 85, s: 4, d: 19, delay: 9, drift: -36 },
-    { l: 92, s: 6, d: 13, delay: 12, drift: 22 },
-    { l: 97, s: 3, d: 17, delay: 2, drift: -24 },
-  ]
-  return (
-    <div className="snow" aria-hidden="true">
-      {flakes.map((f, i) => (
-        <i
-          key={i}
-          style={{
-            left: f.l + '%',
-            width: f.s + 'px',
-            height: f.s + 'px',
-            animationDuration: f.d + 's',
-            animationDelay: '-' + f.delay + 's',
-            '--drift': f.drift + 'px',
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
 // A wrapped present. The lid lifts off when `open` is true.
 export function GiftBox() {
   return (
