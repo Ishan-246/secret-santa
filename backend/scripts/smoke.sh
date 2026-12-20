@@ -213,7 +213,7 @@ if run saveWishlist; then
   check "saveWishlist shows hasWishlist" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":true'
   check "saveWishlist non-member -> 403" 403 3 PUT "/groups/$GROUP/wishlist" '{"items":["x"],"note":""}'
   check "saveWishlist items not a list -> 400" 400 2 PUT "/groups/$GROUP/wishlist" '{"items":"socks","note":""}'
-  check "saveWishlist unknown group -> 404" 404 2 PUT "/groups/$NO_SUCH_GROUP/wishlist" '{"items":[],"note":""}'
+  check "saveWishlist unknown group -> 404" 404 2 PUT "/groups/$NO_SUCH_GROUP/wishlist" '{"items":["x"],"note":""}'
 fi
 
 if run addExclusion; then
@@ -251,6 +251,8 @@ if run runDraw; then
   check "status still open after 403" 200 1 GET "/groups/$GROUP" '"status":"open"'
   check "runDraw" 200 1 POST "/groups/$GROUP/draw" '"status":"drawn"'
   check "getGroup shows drawn" 200 2 GET "/groups/$GROUP" '"status":"drawn"'
+  check "saveWishlist after draw -> 409" 409 2 PUT "/groups/$GROUP/wishlist" '{"items":["changed my mind"],"note":""}' '"error":"Wishlists are locked'
+  check "  -> wishlist unchanged" 200 2 GET "/groups/$GROUP" '"myWishlist":{"items":["Smoke 2 wants socks"],"note":"blue"}'
   check "listMyGroups shows drawn" 200 3 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke Draw\",\"isOrganiser\":false,\"budget\":500,\"exchangeDate\":\"2026-12-25\",\"memberCount\":3,\"drawn\":true}"
   check "addExclusion after draw -> 409" 409 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
 
@@ -319,34 +321,37 @@ if run emptyWishlist; then
   join 3 "$CODE"
   W="/groups/$GROUP/wishlist"
   EMPTY='"myWishlist":{"items":[],"note":""}'
+  NEED='"error":"Add at least one gift idea"'
 
   check "fresh member has empty myWishlist" 200 2 GET "/groups/$GROUP" "$EMPTY"
   check "fresh member hasWishlist false" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":false'
-  check "save empty items + empty note" 200 2 PUT "$W" '{"items":[],"note":""}' '"ok":true'
-  check "  -> myWishlist empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
-  check "save items without note" 200 2 PUT "$W" '{"items":[]}'
-  check "  -> note defaults to empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
-  check "save only blank items and spaces note" 200 2 PUT "$W" '{"items":["","   "],"note":"   "}'
-  check "  -> blanks dropped, still empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "save empty items -> 400" 400 2 PUT "$W" '{"items":[],"note":""}' "$NEED"
+  check "save without note, no items -> 400" 400 2 PUT "$W" '{"items":[]}' "$NEED"
+  check "save whitespace-only items -> 400" 400 2 PUT "$W" '{"items":["","   ","\t"],"note":"   "}' "$NEED"
+  check "save note only -> 400" 400 2 PUT "$W" '{"items":[],"note":"Surprise me"}' "$NEED"
+  check "  -> still empty after rejected saves" 200 2 GET "/groups/$GROUP" "$EMPTY"
   check "  -> hasWishlist still false" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":false'
-  check "save null note" 200 2 PUT "$W" '{"items":[],"note":null}'
-  check "  -> null note stored as empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
-  check "save note only" 200 2 PUT "$W" '{"items":[],"note":"Surprise me"}'
-  check "  -> note only counts as a wishlist" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":true'
-  check "save one item" 200 2 PUT "$W" '{"items":["Socks"],"note":""}'
-  check "clear wishlist" 200 2 PUT "$W" '{"items":[],"note":""}'
-  check "  -> cleared hasWishlist false" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":false'
-  check "  -> cleared myWishlist empty" 200 2 GET "/groups/$GROUP" "$EMPTY"
+  check "save one item, trimmed, blanks dropped" 200 2 PUT "$W" '{"items":["  Socks  ",""],"note":null}' '"ok":true'
+  check "  -> stored trimmed, null note empty" 200 2 GET "/groups/$GROUP" '"myWishlist":{"items":["Socks"],"note":""}'
+  check "  -> hasWishlist true" 200 1 GET "/groups/$GROUP" '"displayName":"Smoke 2","hasWishlist":true'
+  check "clear back to blanks -> 400" 400 2 PUT "$W" '{"items":[" "],"note":""}' "$NEED"
+  check "  -> previous wishlist kept" 200 2 GET "/groups/$GROUP" '"myWishlist":{"items":["Socks"],"note":""}'
+  check "21 items -> 400" 400 2 PUT "$W" "$(node -e 'process.stdout.write(JSON.stringify({items: Array.from({length: 21}, (_, i) => "item " + i), note: ""}))')" '"error":"At most 20 items"'
+  check "201-character item -> 400" 400 2 PUT "$W" "$(node -e 'process.stdout.write(JSON.stringify({items: ["x".repeat(201)], note: ""}))')" '"error":"Each item must be at most 200 characters"'
   check "empty body -> 400" 400 2 PUT "$W" ''
   check "empty object -> 400" 400 2 PUT "$W" '{}'
   check "items null -> 400" 400 2 PUT "$W" '{"items":null,"note":""}'
   check "items with a number -> 400" 400 2 PUT "$W" '{"items":[1],"note":""}'
-  check "note a number -> 400" 400 2 PUT "$W" '{"items":[],"note":5}'
+  check "note a number -> 400" 400 2 PUT "$W" '{"items":["Socks"],"note":5}'
 
-  # Nobody has a wishlist: the draw still works and every santa sees an empty one.
+  # Only Smoke 2 has a wishlist: the draw works, and the other giftees show an empty one.
   must 200 1 POST "/groups/$GROUP/draw"
   for n in 1 2 3; do
-    check "my-match user $n with empty wishlist" 200 "$n" GET "/groups/$GROUP/my-match" '"wishlist":{"items":[],"note":""}'
+    check "my-match user $n after draw" 200 "$n" GET "/groups/$GROUP/my-match" '"budget":500'
+    if [ "$(field giftee.displayName)" != "Smoke 2" ] && ! grep -qF '"wishlist":{"items":[],"note":""}' "$BODY_FILE"; then
+      echo "FAIL user $n: giftee without a wishlist should show an empty one"
+      FAILURES=$((FAILURES + 1))
+    fi
   done
 fi
 

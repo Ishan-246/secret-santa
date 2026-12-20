@@ -133,8 +133,10 @@ export async function saveWishlist(groupId, { items, note }) {
     return await request('PUT', `/groups/${groupId}/wishlist`, { items, note })
   } catch (err) {
     throw dress(err, {
+      400: err.message === 'Add at least one gift idea' ? 'Add at least one gift idea 🎁' : err.message,
       403: 'You need to join this group before you can write a wishlist.',
       404: 'That group has vanished up the chimney.',
+      409: '🔒 Locked, your Santa is already shopping! The names were drawn, so wishlists can no longer change.',
     })
   }
 }

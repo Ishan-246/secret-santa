@@ -7,8 +7,9 @@ import { handler, json, groupIdParam } from '../../lib/http.mjs';
 import { getCallerId } from '../../lib/auth.mjs';
 import { loadGroupForMember, queryGroup } from '../../lib/db.mjs';
 
+// A wishlist counts only once it has at least one item (a note alone does not).
 function hasWishlist(wishlist) {
-  return (wishlist?.items?.length ?? 0) > 0 || (wishlist?.note ?? '').trim() !== '';
+  return (wishlist?.items?.length ?? 0) > 0;
 }
 
 export const lambdaHandler = handler(async (event) => {

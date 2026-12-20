@@ -21,6 +21,8 @@ export default function GroupPage() {
   const [wishSaving, setWishSaving] = useState(false)
   const [wishSaved, setWishSaved] = useState(false)
   const [wishError, setWishError] = useState('')
+  // Read-only card once a wishlist with items exists; the form while editing.
+  const [editingWish, setEditingWish] = useState(false)
 
   const [pairA, setPairA] = useState('')
   const [pairB, setPairB] = useState('')
@@ -65,9 +67,11 @@ export default function GroupPage() {
 
       setGroup(data)
       const mine = data.myWishlist || data.wishlist
-      if (fillForm && mine) {
-        setItems(Array.isArray(mine.items) ? mine.items.join('\n') : '')
-        setNote(mine.note || '')
+      if (fillForm) {
+        const saved = Array.isArray(mine?.items) ? mine.items : []
+        setItems(saved.join('\n'))
+        setNote(mine?.note || '')
+        setEditingWish(saved.length === 0) // nothing saved yet: start on the form
       }
     } catch (err) {
       // A background refresh that hits a blip stays silent; the next one retries.
@@ -106,21 +110,40 @@ export default function GroupPage() {
     }
   }, [load, hasGroup, drawn])
 
+  // One idea per line; spaces trimmed, blank lines dropped (the API does the same).
+  const draftItems = items.split('\n').map((s) => s.trim()).filter(Boolean)
+
   async function onSaveWishlist(e) {
     e.preventDefault()
+    if (draftItems.length === 0) return
     setWishError('')
     setWishSaved(false)
     setWishSaving(true)
     try {
-      const list = items.split('\n').map((s) => s.trim()).filter(Boolean)
-      await saveWishlist(id, { items: list, note })
+      await saveWishlist(id, { items: draftItems, note: note.trim() })
       setWishSaved(true)
-      await load({ fillForm: true })
+      await load({ fillForm: true }) // also switches to the read-only card
     } catch (err) {
       setWishError(err.message)
+      // 409: the names were drawn meanwhile; refresh so the page shows it locked
+      if (err.status === 409) load({ quiet: true })
     } finally {
       setWishSaving(false)
     }
+  }
+
+  function startEditWish() {
+    setWishSaved(false)
+    setWishError('')
+    setEditingWish(true)
+  }
+
+  function cancelEditWish() {
+    const mine = group.myWishlist || {}
+    setItems((mine.items || []).join('\n'))
+    setNote(mine.note || '')
+    setWishError('')
+    setEditingWish(false)
   }
 
   async function copyInvite() {
@@ -251,40 +274,99 @@ export default function GroupPage() {
             </Link>
           )}
 
-          <form className="sheet" onSubmit={onSaveWishlist}>
-            <h2>Your wishlist</h2>
-            <p className="hint" style={{ marginTop: 0 }}>
-              Santa can't read minds, not yet anyway. Only the person gifting you sees this.
-            </p>
-            <hr className="perf" />
+          {(() => {
+            const mine = group.myWishlist || {}
+            const savedItems = Array.isArray(mine.items) ? mine.items : []
+            const savedNote = (mine.note || '').trim()
 
-            <div className="field">
-              <label htmlFor="items">Things you would like, one per line</label>
-              <textarea
-                id="items"
-                value={items}
-                onChange={(e) => setItems(e.target.value)}
-                placeholder={'Warm socks\nA big mug'}
-              />
-            </div>
+            // Read-only card: after the draw always, before it when not editing.
+            if (!isOpen || (!editingWish && savedItems.length > 0)) {
+              return (
+                <div className="sheet">
+                  <h2>Your wishlist</h2>
+                  <p className="hint" style={{ marginTop: 0 }}>Only the person gifting you sees this.</p>
+                  <hr className="perf" />
+                  {savedItems.length > 0 ? (
+                    <ul className="wish-list">
+                      {savedItems.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  ) : (
+                    <p className="hint">You didn't write a wishlist before the draw, so your Santa is going on instinct.</p>
+                  )}
+                  {savedNote && (
+                    <>
+                      <hr className="perf" />
+                      <div className="fact-k">Your note</div>
+                      <p style={{ marginTop: 4, marginBottom: 0 }}>{savedNote}</p>
+                    </>
+                  )}
 
-            <div className="field">
-              <label htmlFor="note">A note for your Santa</label>
-              <input
-                id="note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Anything green"
-              />
-            </div>
+                  {wishSaved && isOpen && <Notice kind="good" style={{ marginTop: 16 }}>Saved. Your Santa will thank you.</Notice>}
 
-            {wishError && <Notice>{wishError}</Notice>}
-            {wishSaved && <Notice kind="good">Saved. Your Santa will thank you.</Notice>}
+                  {isOpen ? (
+                    <div className="wish-actions">
+                      <button className="btn btn-small" type="button" onClick={startEditWish}>
+                        Edit wishlist
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="wish-locked" role="status">🔒 Locked, your Santa is already shopping!</p>
+                  )}
+                </div>
+              )
+            }
 
-            <button className="btn btn-go" type="submit" disabled={wishSaving}>
-              {wishSaving ? 'Saving...' : 'Save wishlist'}
-            </button>
-          </form>
+            // The form: first time, or after pressing Edit.
+            const hasSaved = savedItems.length > 0
+            return (
+              <form className="sheet" onSubmit={onSaveWishlist}>
+                <h2>{hasSaved ? 'Edit your wishlist' : 'Your wishlist'}</h2>
+                <p className="hint" style={{ marginTop: 0 }}>
+                  Santa can't read minds, not yet anyway. Only the person gifting you sees this.
+                </p>
+                <hr className="perf" />
+
+                <div className="field">
+                  <label htmlFor="items">Things you would like, one per line</label>
+                  <textarea
+                    id="items"
+                    value={items}
+                    onChange={(e) => setItems(e.target.value)}
+                    placeholder={'Warm socks\nA big mug'}
+                    aria-describedby="items-hint"
+                  />
+                  <p className="hint" id="items-hint">
+                    {draftItems.length === 0
+                      ? 'Add at least one idea 🎁'
+                      : `${draftItems.length} ${draftItems.length === 1 ? 'idea' : 'ideas'} (up to 20)`}
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="note">A note for your Santa (optional)</label>
+                  <input
+                    id="note"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Anything green"
+                  />
+                </div>
+
+                {wishError && <Notice>{wishError}</Notice>}
+
+                <div className="btn-row">
+                  <button className="btn btn-go" type="submit" disabled={wishSaving || draftItems.length === 0}>
+                    {wishSaving ? 'Saving...' : 'Save wishlist'}
+                  </button>
+                  {hasSaved && (
+                    <button className="btn" type="button" onClick={cancelEditWish} disabled={wishSaving}>
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+            )
+          })()}
 
           {group.isOrganiser && isOpen && (
             <div className="sheet">

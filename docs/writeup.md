@@ -52,7 +52,7 @@ Region: ap-southeast-2 (Sydney).
 
 - The pairing for a member is stored as one item (`MATCH#<their id>`). The "my match" route reads only the caller's own item, so there is no code path that returns someone else's pairing.
 - The organiser can see the member list, the off-limits pairs and who has written a wishlist, but not the matches.
-- Wishlists are visible only to their owner and, after the draw, to that person's Secret Santa.
+- Wishlists are visible only to their owner and, after the draw, to that person's Secret Santa. They lock at the draw (the API returns 409), so the list a Santa shops from can't change under them.
 
 ## Challenges
 

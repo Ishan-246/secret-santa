@@ -385,6 +385,19 @@ h2 {
 
 .wish-list li:last-child { border-bottom: 0; }
 
+.wish-actions { margin-top: 16px; }
+
+.btn-small { padding: 8px 16px; font-size: 0.9rem; }
+
+.wish-locked {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--cream-deep);
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .wish-list li::before {
   content: "";
   position: absolute;

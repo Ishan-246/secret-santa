@@ -40,8 +40,8 @@ Every route needs the Cognito ID token in the Authorization header. The caller's
 | POST /groups | createGroup | signed in, becomes organiser and member | {name, budget, exchangeDate, displayName} | {groupId, inviteCode} |
 | POST /join | joinGroup | signed in | {inviteCode, displayName} | {groupId}; 409 if already a member or group already drawn |
 | GET /groups | listMyGroups | signed in | none | [{groupId, name, isOrganiser, budget, exchangeDate, memberCount, drawn: boolean}], newest first (META read with one BatchGetItem; groups being deleted are left out) |
-| GET /groups/{id} | getGroup | members | none | {name, budget, exchangeDate, status: "open"\|"drawn", isOrganiser, members: [{userId, displayName, hasWishlist}], myWishlist: {items, note} (the caller's own), inviteCode (organiser only), exclusions: [{a, b}] (organiser only)}; 403 if not a member, 404 if no such group |
-| PUT /groups/{id}/wishlist | saveWishlist | members | {items: [string], note} | {ok: true} |
+| GET /groups/{id} | getGroup | members | none | {name, budget, exchangeDate, status: "open"\|"drawn", isOrganiser, members: [{userId, displayName, hasWishlist (true only when the wishlist has at least 1 item)}], myWishlist: {items, note} (the caller's own), inviteCode (organiser only), exclusions: [{a, b}] (organiser only)}; 403 if not a member, 404 if no such group |
+| PUT /groups/{id}/wishlist | saveWishlist | members, before the draw | {items: [string], note} | {ok: true}; items trimmed, blanks dropped, 1 to 20 items of up to 200 chars (400 "Add at least one gift idea" if none remain), note optional up to 500; 409 once drawn (one transaction conditional on META status = open) |
 | POST /groups/{id}/exclusions | addExclusion | organiser | {a, b} | {ok: true} |
 | POST /groups/{id}/draw | runDraw | organiser, 3+ members | none | {status: "drawn"}; 409 if drawn; 422 if no valid draw |
 | GET /groups/{id}/my-match | getMyMatch | members | none | {giftee: {displayName, wishlist: {items, note}}, budget, exchangeDate}; 404 before the draw |

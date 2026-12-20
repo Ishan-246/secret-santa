@@ -42,7 +42,7 @@ Every route needs the Cognito ID token in the `Authorization` header. Errors are
 | `POST /join` | signed in | join with an invite code → `{groupId}` |
 | `GET /groups` | signed in | your groups → `[{groupId, name, isOrganiser, budget, exchangeDate, memberCount, drawn}]` |
 | `GET /groups/{id}` | members | group details, members, your own wishlist; organiser also gets `inviteCode` and off-limits pairs |
-| `PUT /groups/{id}/wishlist` | members | save your wishlist `{items, note}` |
+| `PUT /groups/{id}/wishlist` | members | save your wishlist `{items, note}`: 1 to 20 ideas; locked (409) once names are drawn |
 | `POST /groups/{id}/exclusions` | organiser | mark two members as off-limits `{a, b}` |
 | `POST /groups/{id}/draw` | organiser | run the draw (3+ members) |
 | `GET /groups/{id}/my-match` | members | who you are gifting and their wishlist (404 before the draw) |
