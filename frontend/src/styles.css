@@ -901,6 +901,15 @@ h2 {
 .who-state.ready { color: var(--green); }
 .who-state.pending { color: var(--muted); }
 
+/* someone joined while you were looking: slide in with a warm glow */
+.who li.who-new { animation: whoSlideIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes whoSlideIn {
+  0%   { opacity: 0; transform: translateX(32px); background: rgba(214, 160, 52, 0.28); }
+  60%  { opacity: 1; transform: translateX(-3px); }
+  100% { opacity: 1; transform: none; background: transparent; }
+}
+
 .progress-wrap { margin-bottom: 16px; }
 
 .progress-label {
@@ -1120,6 +1129,7 @@ h2 {
   .giftbox.shut svg,
   .confetti i { animation: none; }
   .rise > * { opacity: 1; transform: none; }
+  .who li.who-new { animation: none; }
   .gcard:hover { transform: none; }
   .lid { transition: none; }
   .revealed { animation: none; }

@@ -1,11 +1,13 @@
 // SCREEN 5 - Group page (route "/groups/:id")
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { getGroup, saveWishlist, addExclusion, runDraw, deleteGroup } from '../api.js'
 import { rupees, prettyDate, initials, avatarColour } from '../format.js'
 import { EmptyGift, Loading, Notice } from '../art.jsx'
 import Countdown from '../Countdown.jsx'
+
+const REFRESH_MS = 10000 // background refresh while the tab is visible and the group is open
 
 export default function GroupPage() {
   const { id } = useParams()
@@ -34,21 +36,75 @@ export default function GroupPage() {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
-  const load = useCallback(async () => {
+  // Members who appeared since the page loaded, so they can slide in.
+  const [freshIds, setFreshIds] = useState(() => new Set())
+  const seenIds = useRef(null) // null until the first load
+  // Every fetch gets a number; an older reply never overwrites a newer one.
+  const lastAsked = useRef(0)
+  const lastApplied = useRef(0)
+
+  // fillForm: true on the first load and after saving the wishlist.
+  // Background refreshes pass false, so whatever the person is typing stays.
+  const load = useCallback(async ({ fillForm = false, quiet = false } = {}) => {
+    const ticket = ++lastAsked.current
     try {
       const data = await getGroup(id)
+      if (ticket < lastApplied.current) return
+      lastApplied.current = ticket
+
+      const ids = data.members.map((m) => m.userId)
+      if (seenIds.current === null) {
+        seenIds.current = new Set(ids)
+      } else {
+        const arrived = ids.filter((u) => !seenIds.current.has(u))
+        if (arrived.length > 0) {
+          arrived.forEach((u) => seenIds.current.add(u))
+          setFreshIds(new Set(arrived))
+        }
+      }
+
       setGroup(data)
       const mine = data.myWishlist || data.wishlist
-      if (mine) {
+      if (fillForm && mine) {
         setItems(Array.isArray(mine.items) ? mine.items.join('\n') : '')
         setNote(mine.note || '')
       }
     } catch (err) {
-      setError(err.message)
+      // A background refresh that hits a blip stays silent; the next one retries.
+      // If the group is gone or we were removed (404/403), say so.
+      if (!quiet || err.status === 403 || err.status === 404) setError(err.message)
     }
   }, [id])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    seenIds.current = null
+    setFreshIds(new Set())
+    load({ fillForm: true })
+  }, [load])
+
+  // Keep the member list and wishlist progress live until the names are drawn:
+  // every 10 s while the tab is visible, right away when the tab or window
+  // comes back, and never after "drawn" or once the page is left.
+  const drawn = group?.status === 'drawn'
+  const hasGroup = group !== null
+  useEffect(() => {
+    if (!hasGroup || drawn) return undefined
+    let last = 0
+    const refresh = () => {
+      // coming back fires both focus and visibilitychange: fetch once
+      if (document.hidden || Date.now() - last < 1000) return
+      last = Date.now()
+      load({ quiet: true })
+    }
+    const timer = setInterval(refresh, REFRESH_MS)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [load, hasGroup, drawn])
 
   async function onSaveWishlist(e) {
     e.preventDefault()
@@ -59,7 +115,7 @@ export default function GroupPage() {
       const list = items.split('\n').map((s) => s.trim()).filter(Boolean)
       await saveWishlist(id, { items: list, note })
       setWishSaved(true)
-      await load()
+      await load({ fillForm: true })
     } catch (err) {
       setWishError(err.message)
     } finally {
@@ -350,7 +406,7 @@ export default function GroupPage() {
 
             <ul className="who rise">
               {group.members.map((m) => (
-                <li key={m.userId}>
+                <li key={m.userId} className={freshIds.has(m.userId) ? 'who-new' : undefined}>
                   <span className="avatar" style={{ background: avatarColour(m.userId) }} aria-hidden="true">
                     {initials(m.displayName)}
                   </span>
