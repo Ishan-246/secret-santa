@@ -1,8 +1,8 @@
 # Secret Santa, Sorted: writeup
 
-Winter Hacks 2026 (WeMakeDevs x AWS) · Team: Ishan Dadape (captain, backend) and Harshita (frontend, video)
+Winter Hacks 2026 (WeMakeDevs x AWS) · Team: Ishan Dadape (captain, backend, video) and Harshita (frontend)
 
-**Live app:** [https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com) · **Code:** [github.com/Ishan-246/secret-santa](https://github.com/Ishan-246/secret-santa)
+**Live app:** [https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com) · **Demo video:** [https://youtu.be/At3PkMqkQfI](https://youtu.be/At3PkMqkQfI) · **Code:** [github.com/Ishan-246/secret-santa](https://github.com/Ishan-246/secret-santa)
 
 ## The problem
 
@@ -27,7 +27,7 @@ The draw is a Fisher-Yates shuffle with cryptographic randomness, arranged into 
 ## How we built it
 
 - **Backend (Ishan):** 10 small Lambda functions in Node.js 22, one per API route, plus shared code for HTTP, auth, DynamoDB and the draw. All infrastructure is in one AWS SAM template and deploys with `sam build && sam deploy`.
-- **Frontend (Harshita):** React + Vite with the Amplify sign-in screen, festive SVG art we drew ourselves, and the Fraunces and Nunito Sans fonts.
+- **Frontend (Harshita):** React + Vite with the Amplify sign-in screen, festive SVG art we drew ourselves (a night-time village scene behind every screen), and the Fredoka and Nunito Sans fonts.
 - **Testing:** unit tests for the draw (1000 random draws for groups of 3 to 20 members, impossible rules, single circle, repeatable with a seeded random function), plus a smoke test script that signs in three real Cognito test users and runs every route against the live API. It covers the happy path and every error code: 401, 403, 404, 409 and 422.
 - **Working method:** we fixed the API contract on day 1 and kept it in `CLAUDE.md`. That let Harshita build screens against fake data with the exact real shapes, then switch to each route as it went live.
 
@@ -63,10 +63,16 @@ Region: ap-southeast-2 (Sydney).
 
 ## AI tools used
 
-- **Claude Code** (Anthropic), used by Ishan for the backend: scaffolding, the SAM template, all Lambda functions, the draw and its tests, the smoke test script, debugging from CloudWatch logs, and drafts of these docs.
+- **Built with Claude Code (AI coding assistant)** by Anthropic, used by Ishan for the backend and the final frontend restyle: scaffolding, the SAM template, all Lambda functions, the draw and its tests, the smoke test script, debugging from CloudWatch logs, and drafts of these docs.
 - **Claude** (Anthropic), used by Harshita for the frontend React screens.
 
 We reviewed and tested everything the AI produced. Each backend route was deployed and checked against the live API before the next one was started. Details: [ai-tools.md](ai-tools.md).
+
+## Credits
+
+- Music: Christmas Lofi by zephiramusic (Pixabay)
+- Fonts: Fredoka and Nunito Sans (SIL Open Font License 1.1)
+- Full list of libraries and assets: [README.md](../README.md)
 
 ## What's next
 

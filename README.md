@@ -10,7 +10,7 @@ Running Secret Santa over a group chat means one person draws the names and so k
 4. A Lambda computes a fair draw. **Each person sees only who they are gifting and that person's wishlist.** Nobody, not even the organiser, sees anyone else's pairing. Amazon Polly can read your match aloud.
 5. After the exchange, the organiser can delete the group and everything in it.
 
-Live app: **[https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com)** · Demo video: _YouTube link to be added_ · Writeup: [docs/writeup.md](docs/writeup.md)
+Live app: **[https://main.dk8hiufafklw9.amplifyapp.com](https://main.dk8hiufafklw9.amplifyapp.com)** · Demo video: **[https://youtu.be/At3PkMqkQfI](https://youtu.be/At3PkMqkQfI)** · Writeup: [docs/writeup.md](docs/writeup.md)
 
 ## Architecture
 
@@ -99,7 +99,7 @@ bash backend/scripts/smoke.sh runDraw    # one route
 ## Team
 
 - **Ishan Dadape**: backend, AWS, draw algorithm, tests, deploys, docs
-- **Harshita**: React screens, demo video
+- **Harshita**: React screens
 
 ## Credits
 

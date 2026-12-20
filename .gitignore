@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 .aws-sam/
 samconfig.local.toml
 *.pem
+
+# Demo video source files (the video lives on YouTube)
+vid/
