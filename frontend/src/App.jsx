@@ -3,7 +3,7 @@ import { Authenticator } from '@aws-amplify/ui-react'
 import { signIn, signOut } from 'aws-amplify/auth'
 import '@aws-amplify/ui-react/styles.css'
 import { FairyLights, LostSanta, SantaScene } from './art.jsx'
-import { FestiveBackdrop, Icicles, MusicToggle } from './festive.jsx'
+import { FestiveBackdrop, MusicToggle, SnowCap } from './festive.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -89,7 +89,7 @@ export default function App() {
               <button className="signout" onClick={signOut}>Sign out</button>
             </div>
             <FairyLights />
-            <Icicles />
+            <SnowCap />
           </header>
 
           <main className="main">
