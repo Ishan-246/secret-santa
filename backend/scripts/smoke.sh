@@ -456,7 +456,16 @@ fi
 
 echo
 if [ "$FAILURES" -gt 0 ]; then
-  echo "$FAILURES check(s) failed"
+  echo "$FAILURES check(s) failed (smoke groups kept for debugging; cleanup skipped)"
   exit 1
 fi
 echo "All checks passed"
+
+# Remove the groups this script made: only groups named "Smoke ..." whose
+# members are all smoke users. Set SMOKE_CLEANUP=0 to keep them.
+if [ "${SMOKE_CLEANUP:-1}" != 0 ]; then
+  echo
+  echo "Cleaning up smoke groups..."
+  AWS_PROFILE="$PROFILE" AWS_REGION="$REGION" STACK_NAME="$STACK" \
+    node "$(dirname "$0")/cleanup-smoke.mjs" --delete --smoke-named | grep -E "^(Groups|Deleted|  skipped)"
+fi
