@@ -112,7 +112,7 @@ Libraries:
 - [Vite](https://vite.dev/) and `@vitejs/plugin-react`: MIT
 
 Fonts, loaded from Google Fonts:
-- [Fraunces](https://fonts.google.com/specimen/Fraunces) by Undercase Type: SIL Open Font License 1.1
+- [Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão: SIL Open Font License 1.1
 - [Nunito Sans](https://fonts.google.com/specimen/Nunito+Sans) by Vernon Adams, Jacques Le Bailly and others: SIL Open Font License 1.1
 
 Music: Christmas Lofi by zephiramusic (Pixabay), played on the 🔊 toggle (`frontend/public/music.mp3`). The gift-open chime is generated in the browser with the Web Audio API, so it needs no sound file.

@@ -9,7 +9,7 @@ import { Confetti, GiftBox, Loading, Notice } from '../art.jsx'
 import Countdown from '../Countdown.jsx'
 import { FEATURES } from '../config.js'
 import { playChime } from '../sound.js'
-import { useReducedMotion } from '../festive.jsx'
+import { useReducedMotion } from '../motion.js'
 
 // Gift-open timeline (ms): wiggle, swirl up, lid pops at the peak, settle.
 const POP_AT = 1050
@@ -119,13 +119,17 @@ export default function MyMatch() {
             </span>
           )}
         </button>
+        {/* gold sparkles drifting up around the present */}
+        <span className="gift-sparkles" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} style={{ '--i': i }} />)}
+        </span>
         {opened && <Confetti />}
         {!opened && <p className={'reveal-tap' + (phase === 'opening' ? ' hush' : '')}>Tap the box to see who you are gifting</p>}
       </div>
 
       {opened && (
         <div className="revealed">
-          <div className="tag" style={{ marginBottom: 24 }}>
+          <div className="tag tag-reveal" style={{ marginBottom: 24 }}>
             <div className="tag-label">You are gifting</div>
             <p className="giftee">{giftee.displayName}</p>
             <div className="facts">

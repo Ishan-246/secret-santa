@@ -2,8 +2,9 @@ import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
 import { signIn, signOut } from 'aws-amplify/auth'
 import '@aws-amplify/ui-react/styles.css'
-import { LostSanta, SantaScene } from './art.jsx'
-import { FestiveBackdrop, HeaderDeco, MusicToggle } from './festive.jsx'
+import { LostSanta } from './art.jsx'
+import { HeaderDeco, MusicToggle } from './festive.jsx'
+import { FestiveBackdrop } from './scene.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -35,14 +36,15 @@ function NotFound() {
   )
 }
 
-// Shown above Amplify's sign-in card, so the artwork is the first thing people see.
+// Shown above Amplify's sign-in card. The night scene behind it is the artwork;
+// the card floats over it like a frosted window.
 function SignInHeader() {
   return (
     <div className="signin-head">
+      <Crest />
       <p className="eyebrow">Step one</p>
       <h1>Sign in to sort your <em>Secret Santa</em></h1>
       <p className="lede">One organiser, one invite link, no one drawing their own partner.</p>
-      <SantaScene />
     </div>
   )
 }
@@ -81,7 +83,7 @@ export default function App() {
               <Crest />
               <span className="brand">
                 <Link className="wordmark" to="/">
-                  Secret Santa, <em>Sorted</em>
+                  <span className="gold-text">Secret Santa</span>, <em>Sorted</em>
                 </Link>
                 <span className="tagline">Gift exchanges, without the chaos</span>
               </span>

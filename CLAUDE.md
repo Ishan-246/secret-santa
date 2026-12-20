@@ -6,7 +6,7 @@ Claude Code reads this file at the start of every session. Keep it current: when
 ## The event
 - Winter Hacks by WeMakeDevs x AWS. Online. Theme: winter and the festive season.
 - Runs Thu 17 Dec 2026, 8:00 AM IST to Sun 20 Dec 2026, midnight IST (form closes at midnight). There are no event days after 20 Dec.
-- Team deadline: submit by Sun 20 Dec, 8:00 PM IST. Code freeze 2:00 PM IST.
+- Team deadline: was 8:00 PM IST with a 2:00 PM code freeze; on Sun 20 Dec Ishan moved the team's own target past 8 PM (the event form still closes at midnight IST, so that is the hard limit).
 - No project code may exist before Thu 17 Dec, 8:00 AM IST. Git history must match the event dates. Commit small and often.
 - Submission: public GitHub repo, demo video under 3 minutes on YouTube (public or unlisted) that visibly shows AWS working, and a writeup (problem, build, where AWS fits, AI tools used).
 - Judged on: idea and impact this season; built on AWS (mandatory to win); design and usability for someone outside the team; execution ("one feature that works beats five that almost do"); demo video.
@@ -14,7 +14,7 @@ Claude Code reads this file at the start of every session. Keep it current: when
 
 ## Team (two people)
 - Ishan: captain. Owns everything except the React screens and the video recording: repo, AWS, SAM template, every Lambda, the draw algorithm, tests, deploys, README, writeup, submission. Works in this repo with Claude Code.
-- Harshita: React screens in /frontend (branch harshita/screens, pull requests to main), and records and edits the demo video. Beginner. She gets AWS values (API URL, Cognito ids) from Ishan, never AWS keys.
+- Harshita: React screens in /frontend (branch harshita/screens, pull requests to main). Beginner. She is out from Sun 20 Dec afternoon, so Ishan records and edits the demo video. She gets AWS values (API URL, Cognito ids) from Ishan, never AWS keys.
 
 ## The app
 A Secret Santa organiser for friend groups spread across cities. An organiser creates a group (name, budget in rupees, exchange date) and shares an invite link. Members sign in, join and write a private wishlist. The organiser marks off-limits pairs (a couple, siblings) and presses Draw. A Lambda computes a valid draw. Each member then sees only who they are gifting and that person's wishlist, never anyone else's pairing.
@@ -24,6 +24,7 @@ Flow: create group -> invite link -> join + wishlist -> off-limits pairs -> draw
 ## Stack (region ap-southeast-2, Sydney)
 - Infra as code: AWS SAM, one backend/template.yaml, deployed with `sam build && sam deploy`. Stack name `secret-santa`.
 - Frontend: React (Vite) in /frontend, hosted on AWS Amplify Hosting, connected to the GitHub repo (main branch, app root frontend). Set up in the console, not in SAM. App id dk8hiufafklw9 (ap-southeast-2), live at https://main.dk8hiufafklw9.amplifyapp.com. Its one custom rule is Amplify's SPA rewrite: regex source matching paths without a file extension -> /index.html, status 200 (a plain /<*> 200 rule would rewrite the JS/CSS bundles too). Its exempt extension list is css|gif|ico|jpg|jpeg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|mp3|wav|ogg (audio added Sun 20 Dec for frontend/public/music.mp3); a new static file type must be added there or it is served as index.html. `aws amplify update-app --custom-rules` replaces the whole list.
+- Look: a cozy Christmas game lobby at night on every screen. frontend/src/scene.jsx draws the shared scene (sky, moon, stars, parallax hills, village, our tree/reindeer/Santa illustrations, sleigh across the moon). styles.css has frosted-glass panels with snow caps, chunky 3D buttons and gold accents. Fonts are Fredoka (headings) and Nunito Sans (body). Text is AA, and reduced motion turns off the animation and parallax.
 - Sign-in: Amazon Cognito user pool + app client (email sign-in, no client secret), defined in the SAM template. The frontend uses aws-amplify v6 with the Authenticator UI.
 - API: API Gateway HTTP API (AWS::Serverless::HttpApi) with a Cognito JWT authorizer as the default authorizer, and CORS for the Amplify domain and http://localhost:5173 with the Authorization and Content-Type headers and GET, POST, PUT, DELETE.
 - Logic: AWS Lambda, Node.js 22 (nodejs22.x), ES modules (.mjs), AWS SDK v3 with @aws-sdk/lib-dynamodb DynamoDBDocumentClient. One function per route. Use SAM policy templates (DynamoDBReadPolicy, DynamoDBCrudPolicy) scoped to the table.
@@ -107,4 +108,4 @@ Harshita needs: ...
 Ishan pastes that block into the project chat. Decisions made in the project chat come back here as edits to this file.
 
 ## Current status
-Update this line each day: Sun 20 Dec morning: 10 routes live in ap-southeast-2 (the 8 core + DELETE group + Polly voice), GET /groups returns budget/date/memberCount/drawn, voice button live in the frontend, smoke 106/106 with automatic cleanup; gift ideas still off (Bedrock not authorized); next: video, submission by 8 PM IST, code freeze 2 PM IST.
+Update this line each day: Sun 20 Dec afternoon: 10 routes live in ap-southeast-2 (the 8 core + DELETE group + Polly voice), smoke 106/106; frontend restyled as a night game-lobby scene with gold accents; gift ideas still off (Bedrock not authorized); next: Ishan records the video, then submission (target past 8 PM, hard limit midnight IST).

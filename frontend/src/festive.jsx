@@ -1,23 +1,12 @@
-// Festive layer: canvas snow, a snowbank, a frosting snow cap under the header,
-// a sleigh that crosses now and then, and the music toggle.
-// Everything here is decoration: aria-hidden, no pointer events, and the
-// moving parts are switched off by prefers-reduced-motion.
+// Festive layer: canvas snow, the snow ledge with string lights under the
+// header, and the music toggle. The night scene itself is in scene.jsx.
+// Decoration is aria-hidden with no pointer events; moving parts respect
+// prefers-reduced-motion.
 
 import { useEffect, useRef, useState } from 'react'
 import { musicWanted, rememberMusic, startMusic, stopMusic } from './sound.js'
 
-export function useReducedMotion() {
-  const query = '(prefers-reduced-motion: reduce)'
-  const [reduced, setReduced] = useState(() => window.matchMedia?.(query).matches ?? false)
-  useEffect(() => {
-    const mq = window.matchMedia?.(query)
-    if (!mq) return
-    const onChange = () => setReduced(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return reduced
-}
+export { useReducedMotion } from './motion.js'
 
 // ---------- snow: one canvas, pre-drawn flake sprites ----------
 
@@ -241,80 +230,6 @@ export function SnowCanvas() {
   return <canvas ref={ref} className="snow" aria-hidden="true" />
 }
 
-// ---------- snow piled at the bottom of the screen ----------
-
-const GLINTS = [
-  { l: 9, b: 46, d: 0 }, { l: 22, b: 30, d: 1.3 }, { l: 37, b: 52, d: 2.1 },
-  { l: 51, b: 34, d: 0.6 }, { l: 64, b: 48, d: 2.8 }, { l: 78, b: 28, d: 1.8 }, { l: 90, b: 40, d: 3.4 },
-]
-
-function Snowman() {
-  return (
-    <svg className="bank-snowman" viewBox="0 0 48 64" aria-hidden="true">
-      <ellipse cx="24" cy="60" rx="17" ry="3" fill="#c9dbea" />
-      <circle cx="24" cy="46" r="14" fill="#fff" stroke="rgba(60,100,140,0.3)" strokeWidth="1.2" />
-      <circle cx="24" cy="24" r="10" fill="#fff" stroke="rgba(60,100,140,0.3)" strokeWidth="1.2" />
-      <path d="M14 30 q10 5 20 0 l1 4 q-11 5 -22 0 z" fill="#c8262c" />
-      <path d="M30 31 l4 9 l-4 0 z" fill="#c8262c" />
-      <circle cx="20.5" cy="21" r="1.4" fill="#2a1d18" />
-      <circle cx="27.5" cy="21" r="1.4" fill="#2a1d18" />
-      <path d="M24 24 l7 1.6 l-7 1.2 z" fill="#e8892c" />
-      <circle cx="24" cy="42" r="1.3" fill="#2a1d18" />
-      <circle cx="24" cy="48" r="1.3" fill="#2a1d18" />
-      <path d="M16 13 h16 v2 h-16 z M18.5 4 h11 v9 h-11 z" fill="#2a1d18" />
-      <path d="M11 42 l-9 -8 M37 42 l9 -8" stroke="#6b4a33" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function PineTree() {
-  return (
-    <svg className="bank-tree" viewBox="0 0 50 80" aria-hidden="true">
-      <rect x="22" y="64" width="6" height="12" fill="#6b4a33" />
-      <path d="M25 2 L40 26 H32 L46 46 H36 L50 68 H0 L14 46 H4 L18 26 H10 Z" fill="#1e6b4a" />
-      {/* snow resting on the branches */}
-      <path d="M25 2 L31 12 Q25 15 19 12 Z" fill="#fff" />
-      <path d="M12 26 Q18 29 25 26 Q32 29 38 26 L36 23 Q25 27 14 23 Z" fill="#fff" opacity="0.95" />
-      <path d="M6 46 Q15 50 25 46 Q35 50 44 46 L41 43 Q25 48 9 43 Z" fill="#fff" opacity="0.95" />
-      <path d="M2 68 Q14 72 25 68 Q36 72 48 68 L46 65 Q25 70 4 65 Z" fill="#fff" opacity="0.95" />
-    </svg>
-  )
-}
-
-export function Snowbank({ still }) {
-  return (
-    <div className="snowbank" aria-hidden="true">
-      <svg className="bank-hills" viewBox="0 0 1200 160" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="bank-front" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#f3f8fc" />
-          </linearGradient>
-        </defs>
-        {/* back hills */}
-        <path d="M0 64 C80 30 170 28 260 52 S430 82 540 46 S760 14 880 44 S1080 70 1200 40 V160 H0 Z" fill="#dbe8f3" />
-        {/* middle hills */}
-        <path d="M0 88 C120 58 220 64 330 84 S520 104 640 76 S860 50 980 72 S1140 96 1200 76 V160 H0 Z" fill="#eef5fb" />
-        {/* front drift */}
-        <path d="M0 112 C110 92 230 100 350 110 S560 124 690 104 S920 86 1040 102 S1170 116 1200 108 V160 H0 Z" fill="url(#bank-front)" />
-        {/* soft highlight and a thin shaded edge along each crest */}
-        <path d="M0 88 C120 58 220 64 330 84 S520 104 640 76 S860 50 980 72 S1140 96 1200 76" fill="none" stroke="rgba(60,100,140,0.18)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        <path d="M0 112 C110 92 230 100 350 110 S560 124 690 104 S920 86 1040 102 S1170 116 1200 108" fill="none" stroke="rgba(60,100,140,0.2)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        <path d="M0 115 C110 95 230 103 350 113 S560 127 690 107 S920 89 1040 105 S1170 119 1200 111" fill="none" stroke="#ffffff" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-      </svg>
-      {GLINTS.map((s) => (
-        <i
-          key={s.l}
-          className={'glint' + (still ? ' still' : '')}
-          style={{ left: s.l + '%', bottom: s.b + '%', animationDelay: s.d + 's' }}
-        />
-      ))}
-      <Snowman />
-      <PineTree />
-    </div>
-  )
-}
-
 // ---------- header: a thick snow ledge with a string of lights draped over it ----------
 
 // One 150px tile of the ledge, in overlay coordinates (the overlay starts
@@ -354,17 +269,17 @@ function SnowLedge() {
         <defs>
           <linearGradient id="ledge-shade" x1="0" y1="0" x2="0" y2="90" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#ffffff" />
-            <stop offset="0.4" stopColor="#ffffff" />
-            <stop offset="0.62" stopColor="#edf4fa" />
-            <stop offset="1" stopColor="#d6e5f1" />
+            <stop offset="0.4" stopColor="#f7f8ff" />
+            <stop offset="0.62" stopColor="#e2e5fb" />
+            <stop offset="1" stopColor="#b6bdea" />
           </linearGradient>
           <pattern id="ledge-row" width={LEDGE_TILE} height="96" patternUnits="userSpaceOnUse">
             {/* soft blue shadow under the snow */}
-            <path d={LEDGE_SHAPE} transform="translate(0 3)" fill="rgba(110,150,190,0.3)" />
+            <path d={LEDGE_SHAPE} transform="translate(0 3)" fill="rgba(8,12,40,0.45)" />
             <path d={LEDGE_SHAPE} fill="url(#ledge-shade)" />
             {/* thin edges only (no sides), so tiles join without a seam */}
-            <path d={LEDGE_TOP} fill="none" stroke="rgba(60,100,140,0.22)" strokeWidth="1" />
-            <path d={LEDGE_BOTTOM} fill="none" stroke="rgba(60,100,140,0.25)" strokeWidth="1" />
+            <path d={LEDGE_TOP} fill="none" stroke="rgba(20,24,70,0.25)" strokeWidth="1" />
+            <path d={LEDGE_BOTTOM} fill="none" stroke="rgba(20,24,70,0.35)" strokeWidth="1" />
             {/* a bright highlight just under the lumps */}
             <path d="M4 15 Q40 9 75 14 T146 14" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
           </pattern>
@@ -458,77 +373,6 @@ export function HeaderDeco() {
       <SnowLedge />
       <StringLights width={width} />
     </div>
-  )
-}
-
-// ---------- Santa's sleigh, crossing the sky every ~45 s ----------
-
-function Reindeer({ x }) {
-  return (
-    <g transform={`translate(${x} 0)`}>
-      <ellipse cx="0" cy="30" rx="11" ry="4.6" />
-      <path d="M7 28 L13 19 L18 18.5 L20 21.5 L15 22.5 L11 31 Z" />
-      <path d="M15 19 l-2.5 -6 M14 16 l-3 -1 M17 18.5 l1.5 -6 M17.8 15 l3 -1.4" fill="none" strokeWidth="1.3" />
-      <path d="M-7 33 l-6 5 M-4 34 l-2.5 6.5 M5 33 l5 5.5 M8 32 l8 2.5 M-11 28 l-4 -2" fill="none" strokeWidth="1.8" />
-    </g>
-  )
-}
-
-export function Sleigh() {
-  // viewBox: a 100-unit gold trail on the left, then the 220-unit sleigh team
-  return (
-    <div className="sleigh-fly" aria-hidden="true">
-      <svg viewBox="0 0 320 56" className="sleigh-art">
-        <defs>
-          <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#f0c45a" stopOpacity="0" />
-            <stop offset="1" stopColor="#f0c45a" stopOpacity="0.55" />
-          </linearGradient>
-          <radialGradient id="spark">
-            <stop offset="0" stopColor="#fff6d6" />
-            <stop offset="0.4" stopColor="#f0c45a" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#e5a72c" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        {/* faint golden glow trail behind the runners */}
-        <path d="M0 40 Q60 36 140 42 L140 46 Q60 44 0 41 Z" fill="url(#trail)" />
-        <g className="trail-sparks">
-          <circle cx="24" cy="38" r="3" fill="url(#spark)" />
-          <circle cx="52" cy="44" r="4" fill="url(#spark)" />
-          <circle cx="78" cy="37" r="3.5" fill="url(#spark)" />
-          <circle cx="104" cy="45" r="4.5" fill="url(#spark)" />
-          <circle cx="124" cy="40" r="5" fill="url(#spark)" />
-        </g>
-        <g transform="translate(100 0)" fill="#1f2a40" stroke="#1f2a40" strokeLinecap="round" className="sleigh-team">
-          {/* reins */}
-          <path d="M98 26 Q140 18 190 21" fill="none" strokeWidth="0.9" />
-          {/* sleigh body, runner and Santa */}
-          <path d="M44 24 h44 q6 0 9 -9 l5 -2 l-3 14 q-3 12 -16 12 h-31 q-9 0 -8 -15 z" />
-          <path d="M38 46 h56 q9 0 12 -7" fill="none" strokeWidth="2.2" />
-          <path d="M52 39 v7 M80 39 v7" fill="none" strokeWidth="2" />
-          <path d="M58 25 q0 -11 8 -11 q8 0 8 11 z" />
-          <circle cx="66" cy="11" r="4" />
-          <path d="M62 9 q4 -8 9 -3 l3 3 z" />
-          <path d="M46 24 q2 -9 10 -8 q6 1 5 8 z" />
-          <Reindeer x={128} />
-          <Reindeer x={158} />
-          <Reindeer x={188} />
-        </g>
-      </svg>
-    </div>
-  )
-}
-
-// Everything that sits behind the page, signed in or not.
-export function FestiveBackdrop() {
-  const reduced = useReducedMotion()
-  return (
-    <>
-      <div className="sky" aria-hidden="true" />
-      {!reduced && <SnowCanvas />}
-      {!reduced && <Sleigh />}
-      <Snowbank still={reduced} />
-    </>
   )
 }
 
