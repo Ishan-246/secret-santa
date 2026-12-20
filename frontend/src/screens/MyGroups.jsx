@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { getMyGroups, getGroup } from '../api.js'
+import { getMyGroups } from '../api.js'
 import { inviteCodeFrom, rupees, prettyDate } from '../format.js'
 import { EmptyGift, Loading, Notice } from '../art.jsx'
 
@@ -28,31 +28,10 @@ export default function MyGroups() {
   useEffect(() => {
     let live = true
 
+    // GET /groups already sends budget, exchangeDate, memberCount and drawn
+    // for every group, so this is one request however many groups there are.
     getMyGroups()
-      .then(async (list) => {
-        if (!live) return
-        setGroups(list)
-        // GET /groups only sends the name, so fetch each group's details to
-        // fill in budget, date, members and status. Runs in parallel.
-        const filled = await Promise.all(
-          list.map(async (g) => {
-            if (g.status && g.budget !== undefined) return g
-            try {
-              const d = await getGroup(g.groupId)
-              return {
-                ...g,
-                budget: d.budget,
-                exchangeDate: d.exchangeDate,
-                status: d.status,
-                memberCount: Array.isArray(d.members) ? d.members.length : undefined,
-              }
-            } catch {
-              return g
-            }
-          })
-        )
-        if (live) setGroups(filled)
-      })
+      .then((list) => { if (live) setGroups(list) })
       .catch((e) => { if (live) setError(e.message) })
 
     return () => { live = false }
@@ -114,8 +93,8 @@ export default function MyGroups() {
             <Link className="gcard" key={g.groupId} to={'/groups/' + g.groupId}>
               <div className="gcard-top">
                 <span className="gcard-name">{g.name}</span>
-                <span className={'badge ' + (g.status === 'drawn' ? 'badge-drawn' : 'badge-waiting')}>
-                  {g.status === 'drawn' ? 'Drawn' : 'Waiting'}
+                <span className={'badge ' + (g.drawn ? 'badge-drawn' : 'badge-waiting')}>
+                  {g.drawn ? 'Drawn' : 'Waiting'}
                 </span>
               </div>
 

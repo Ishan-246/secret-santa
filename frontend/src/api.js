@@ -179,6 +179,20 @@ export async function getMyMatch(groupId) {
   }
 }
 
+// GET /groups/{id}/my-match/voice  -- Amazon Polly reads your match aloud
+// Returns {contentType: "audio/mpeg", audioBase64}
+export async function getMatchVoice(groupId) {
+  try {
+    return await request('GET', `/groups/${groupId}/my-match/voice`)
+  } catch (err) {
+    throw dress(err, {
+      403: "You're not in this group, so there's no match to read out.",
+      404: "Names haven't been drawn yet \u{1F385}",
+      503: "Santa's voice is a little hoarse right now. Please try again in a minute.",
+    })
+  }
+}
+
 // DELETE /groups/{id}  -- organiser only
 export async function deleteGroup(groupId) {
   try {

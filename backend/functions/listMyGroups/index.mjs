@@ -1,15 +1,19 @@
 // GET /groups
-// Returns [{groupId, name, isOrganiser}] for every group the caller belongs to.
-// Uses index GSI1 (GSI1PK = USER#<userId>), which every MEMBER# item is written to.
-import { QueryCommand } from '@aws-sdk/lib-dynamodb';
+// Returns [{groupId, name, isOrganiser, budget, exchangeDate, memberCount, drawn}]
+// for every group the caller belongs to, newest first.
+// 1. Index GSI1 (GSI1PK = USER#<userId>) lists the caller's MEMBER# items.
+// 2. One BatchGetItem reads those groups' META items (budget, date, count, status).
+// Groups whose META is gone or that are being deleted are left out.
+import { QueryCommand, BatchGetCommand } from '@aws-sdk/lib-dynamodb';
 import { handler, json } from '../../lib/http.mjs';
 import { getCallerId } from '../../lib/auth.mjs';
-import { ddb, TABLE } from '../../lib/db.mjs';
+import { ddb, TABLE, keys } from '../../lib/db.mjs';
 
-export const lambdaHandler = handler(async (event) => {
-  const userId = getCallerId(event);
+const BATCH_GET = 100; // BatchGetItem limit
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  const groups = [];
+async function myMemberships(userId) {
+  const out = [];
   let startKey;
   do {
     const res = await ddb.send(
@@ -22,20 +26,61 @@ export const lambdaHandler = handler(async (event) => {
       }),
     );
     for (const item of res.Items ?? []) {
-      groups.push({
+      out.push({
         groupId: item.GSI1SK.slice('GROUP#'.length),
         name: item.groupName,
         isOrganiser: item.isOrganiser === true,
-        joinedAt: item.joinedAt,
+        joinedAt: item.joinedAt ?? '',
       });
     }
     startKey = res.LastEvaluatedKey;
   } while (startKey);
+  return out;
+}
 
-  // Newest first; joinedAt is only used for sorting.
-  groups.sort((x, y) => (y.joinedAt ?? '').localeCompare(x.joinedAt ?? ''));
-  return json(
-    200,
-    groups.map(({ groupId, name, isOrganiser }) => ({ groupId, name, isOrganiser })),
-  );
+// groupId -> META fields, retrying anything DynamoDB leaves unprocessed.
+async function metas(groupIds) {
+  const byId = new Map();
+  for (let i = 0; i < groupIds.length; i += BATCH_GET) {
+    let request = {
+      [TABLE]: {
+        Keys: groupIds.slice(i, i + BATCH_GET).map((id) => keys.meta(id)),
+        ProjectionExpression: 'PK, budget, exchangeDate, memberCount, #status',
+        ExpressionAttributeNames: { '#status': 'status' },
+      },
+    };
+    for (let attempt = 0; request; attempt++) {
+      if (attempt === 6) throw new Error('BatchGet left keys unprocessed');
+      if (attempt > 0) await sleep(50 * 2 ** attempt);
+      const res = await ddb.send(new BatchGetCommand({ RequestItems: request }));
+      for (const m of res.Responses?.[TABLE] ?? []) byId.set(m.PK.slice('GROUP#'.length), m);
+      request = res.UnprocessedKeys?.[TABLE]?.Keys?.length ? res.UnprocessedKeys : null;
+    }
+  }
+  return byId;
+}
+
+export const lambdaHandler = handler(async (event) => {
+  const userId = getCallerId(event);
+
+  const memberships = await myMemberships(userId);
+  const meta = await metas(memberships.map((g) => g.groupId));
+
+  const groups = memberships
+    .filter((g) => meta.has(g.groupId) && meta.get(g.groupId).status !== 'deleting')
+    .sort((x, y) => y.joinedAt.localeCompare(x.joinedAt))
+    .map(({ groupId, name, isOrganiser }) => {
+      const m = meta.get(groupId);
+      return {
+        groupId,
+        name,
+        isOrganiser,
+        budget: m.budget,
+        exchangeDate: m.exchangeDate,
+        memberCount: m.memberCount,
+        drawn: m.status === 'drawn',
+      };
+    });
+
+  return json(200, groups);
 });

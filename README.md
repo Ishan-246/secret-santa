@@ -40,7 +40,7 @@ Every route needs the Cognito ID token in the `Authorization` header. Errors are
 |---|---|---|
 | `POST /groups` | signed in | create a group; you become organiser → `{groupId, inviteCode}` |
 | `POST /join` | signed in | join with an invite code → `{groupId}` |
-| `GET /groups` | signed in | your groups → `[{groupId, name, isOrganiser}]` |
+| `GET /groups` | signed in | your groups → `[{groupId, name, isOrganiser, budget, exchangeDate, memberCount, drawn}]` |
 | `GET /groups/{id}` | members | group details, members, your own wishlist; organiser also gets `inviteCode` and off-limits pairs |
 | `PUT /groups/{id}/wishlist` | members | save your wishlist `{items, note}` |
 | `POST /groups/{id}/exclusions` | organiser | mark two members as off-limits `{a, b}` |

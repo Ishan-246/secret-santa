@@ -174,8 +174,8 @@ fi
 if run listMyGroups; then
   new_group "Smoke List"
   join 2 "$CODE"
-  check "listMyGroups organiser" 200 1 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke List\",\"isOrganiser\":true}"
-  check "listMyGroups member" 200 2 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke List\",\"isOrganiser\":false}"
+  check "listMyGroups organiser" 200 1 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke List\",\"isOrganiser\":true,\"budget\":500,\"exchangeDate\":\"2026-12-25\",\"memberCount\":2,\"drawn\":false}"
+  check "listMyGroups member" 200 2 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke List\",\"isOrganiser\":false,\"budget\":500,\"exchangeDate\":\"2026-12-25\",\"memberCount\":2,\"drawn\":false}"
   call 3 GET /groups
   if [ "$STATUS" = 200 ] && ! grep -qF "$GROUP" "$BODY_FILE"; then
     echo "PASS listMyGroups non-member does not see the group: 200"
@@ -251,6 +251,7 @@ if run runDraw; then
   check "status still open after 403" 200 1 GET "/groups/$GROUP" '"status":"open"'
   check "runDraw" 200 1 POST "/groups/$GROUP/draw" '"status":"drawn"'
   check "getGroup shows drawn" 200 2 GET "/groups/$GROUP" '"status":"drawn"'
+  check "listMyGroups shows drawn" 200 3 GET /groups "{\"groupId\":\"$GROUP\",\"name\":\"Smoke Draw\",\"isOrganiser\":false,\"budget\":500,\"exchangeDate\":\"2026-12-25\",\"memberCount\":3,\"drawn\":true}"
   check "addExclusion after draw -> 409" 409 1 POST "/groups/$GROUP/exclusions" "{\"a\":\"$USER_1\",\"b\":\"$USER_2\"}"
 
   # Each member gets exactly one giftee, never themselves, all different.

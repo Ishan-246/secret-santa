@@ -1,9 +1,9 @@
 // SCREEN 6 - My match (route "/groups/:id/match")
 // Shows only who YOU are gifting. Never anyone else's pairing.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { getMyMatch } from '../api.js'
+import { getMyMatch, getMatchVoice } from '../api.js'
 import { rupees, prettyDate } from '../format.js'
 import { Confetti, GiftBox, Loading, Notice } from '../art.jsx'
 import Countdown from '../Countdown.jsx'
@@ -14,6 +14,31 @@ export default function MyMatch() {
   const [match, setMatch] = useState(null)
   const [error, setError] = useState('')
   const [opened, setOpened] = useState(false)
+  const [voice, setVoice] = useState('idle') // idle | loading | playing | error
+  const [voiceError, setVoiceError] = useState('')
+  const audioRef = useRef(null) // kept, so a second tap replays without another request
+
+  async function hearMatch() {
+    setVoiceError('')
+    try {
+      if (!audioRef.current) {
+        setVoice('loading')
+        const { contentType, audioBase64 } = await getMatchVoice(id)
+        const audio = new Audio(`data:${contentType};base64,${audioBase64}`)
+        audio.onended = () => setVoice('idle')
+        audioRef.current = audio
+      }
+      audioRef.current.currentTime = 0
+      await audioRef.current.play()
+      setVoice('playing')
+    } catch (err) {
+      setVoice('error')
+      setVoiceError(err.message || 'Could not play the voice. Please try again.')
+    }
+  }
+
+  // stop the voice if the person leaves the screen
+  useEffect(() => () => audioRef.current?.pause(), [])
 
   useEffect(() => {
     let live = true
@@ -112,9 +137,22 @@ export default function MyMatch() {
                     <button className="btn" type="button">🎁 Gift ideas</button>
                   )}
                   {FEATURES.hearMatch && (
-                    <button className="btn" type="button">🔊 Hear your match</button>
+                    <button
+                      className="btn"
+                      type="button"
+                      onClick={hearMatch}
+                      disabled={voice === 'loading' || voice === 'playing'}
+                      aria-busy={voice === 'loading'}
+                    >
+                      {voice === 'loading' && "Warming up Santa's voice..."}
+                      {voice === 'playing' && '🔊 Playing...'}
+                      {(voice === 'idle' || voice === 'error') && '🔊 Hear your match'}
+                    </button>
                   )}
                 </div>
+                {voiceError && (
+                  <p className="hint" role="alert" style={{ marginBottom: 0 }}>{voiceError}</p>
+                )}
               </div>
             )}
           </div>

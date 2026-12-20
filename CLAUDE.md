@@ -30,7 +30,7 @@ Flow: create group -> invite link -> join + wishlist -> off-limits pairs -> draw
 - Data: one DynamoDB table, on-demand billing.
 - Logs: CloudWatch (automatic). Shown in the demo video.
 - Voice: Amazon Polly (neural voice Kajal, en-IN) reads the caller's match aloud (getMatchVoice). IAM: polly:SynthesizeSpeech only (it has no resource to scope to).
-- Gift ideas: Amazon Bedrock Converse with Claude Haiku through the inference profile au.anthropic.claude-haiku-5-5 (routes to ap-southeast-2 and ap-southeast-4), maxTokens 400, temperature 0.7. Code, IAM and smoke checks are in place but the function is created only with `sam deploy --parameter-overrides EnableGiftIdeas=true` (template Condition GiftIdeasEnabled), because the account is still in Bedrock verification (Sat 19 Dec: AccessDenied "account is being verified", then "Operation not allowed"). Cutoff: if Bedrock is not working by Sat 19 Dec, 3:00 PM IST, drop it (this replaces the old noon rule). IAM: bedrock:InvokeModel on that profile, plus its foundation model in both regions only via that profile.
+- Gift ideas: Amazon Bedrock Converse with Claude Haiku through the inference profile au.anthropic.claude-haiku-5-5 (routes to ap-southeast-2 and ap-southeast-4), maxTokens 400, temperature 0.7. Code, IAM and smoke checks are in place but the function is created only with `sam deploy --parameter-overrides EnableGiftIdeas=true` (template Condition GiftIdeasEnabled), because the account cannot call Bedrock: Sat 19 Dec AccessDenied "account is being verified", then "Operation not allowed"; Sun 20 Dec, after AWS approved reduced-level access, every model still returns "Operation not allowed" (au. Haiku 5.5 and 4.5, apac. Nova Lite and Micro, in-region Nova Lite, global Nova 2 Lite) and get-foundation-model-availability shows authorizationStatus NOT_AUTHORIZED. If it starts working, note that the apac. Nova profiles also route to ap-south-1, which our SCP blocks; in-region amazon.nova-lite-v1:0 avoids that. Cutoff: if Bedrock is not working by Sat 19 Dec, 3:00 PM IST, drop it (this replaces the old noon rule). IAM: bedrock:InvokeModel on that profile, plus its foundation model in both regions only via that profile.
 
 ## API contract (do not change without telling Ishan and updating this file)
 Every route needs the Cognito ID token in the Authorization header. The caller's id comes from event.requestContext.authorizer.jwt.claims.sub, never from the body. Errors are {"error": "message"} with 400, 403, 404, 409, 422, or 503 (an AWS AI service failed).
@@ -39,7 +39,7 @@ Every route needs the Cognito ID token in the Authorization header. The caller's
 |---|---|---|---|---|
 | POST /groups | createGroup | signed in, becomes organiser and member | {name, budget, exchangeDate, displayName} | {groupId, inviteCode} |
 | POST /join | joinGroup | signed in | {inviteCode, displayName} | {groupId}; 409 if already a member or group already drawn |
-| GET /groups | listMyGroups | signed in | none | [{groupId, name, isOrganiser}] |
+| GET /groups | listMyGroups | signed in | none | [{groupId, name, isOrganiser, budget, exchangeDate, memberCount, drawn: boolean}], newest first (META read with one BatchGetItem; groups being deleted are left out) |
 | GET /groups/{id} | getGroup | members | none | {name, budget, exchangeDate, status: "open"\|"drawn", isOrganiser, members: [{userId, displayName, hasWishlist}], myWishlist: {items, note} (the caller's own), inviteCode (organiser only), exclusions: [{a, b}] (organiser only)}; 403 if not a member, 404 if no such group |
 | PUT /groups/{id}/wishlist | saveWishlist | members | {items: [string], note} | {ok: true} |
 | POST /groups/{id}/exclusions | addExclusion | organiser | {a, b} | {ok: true} |
@@ -107,4 +107,4 @@ Harshita needs: ...
 Ishan pastes that block into the project chat. Decisions made in the project chat come back here as edits to this file.
 
 ## Current status
-Update this line each day: Sat 19 Dec midday: 10 routes live in ap-southeast-2 (the 8 core + DELETE group + Polly voice), frontend on the real API at the Amplify URL; gift-ideas waits on Bedrock account verification (cutoff 3 PM IST); next: video.
+Update this line each day: Sun 20 Dec morning: 10 routes live in ap-southeast-2 (the 8 core + DELETE group + Polly voice), GET /groups returns budget/date/memberCount/drawn, voice button live in the frontend, smoke 106/106 with automatic cleanup; gift ideas still off (Bedrock not authorized); next: video, submission by 8 PM IST, code freeze 2 PM IST.
