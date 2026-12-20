@@ -22,7 +22,7 @@
   --gold-lo: #d4a017;
   --gold-tint: #fdf2dc;
   --gold-metal: linear-gradient(110deg, #f7d774 0%, #d4a017 15%, #f7d774 30%, #f7d774 42%, #fff6d0 50%, #f7d774 58%, #f7d774 70%, #d4a017 85%, #f7d774 100%);
-  --panel: rgba(255, 252, 246, 0.9);
+  --panel: rgba(255, 252, 246, 0.96);
   --display: "Fredoka", "Nunito Sans", "Segoe UI", system-ui, sans-serif;
   --sans: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, monospace;
@@ -1148,6 +1148,14 @@ h2 {
   animation: goldShine 4.5s ease-in-out 0.6s infinite;
 }
 
+/* the footer line under My Match sits on the night sky, not in a panel:
+   light text with a dark halo (4.9:1 even over the lightest hill) */
+.revealed > .hint {
+  color: rgba(255, 253, 249, 0.92);
+  text-shadow: 0 1px 2px rgba(6, 9, 32, 0.95), 0 0 12px rgba(6, 9, 32, 0.7);
+  text-align: center;
+}
+
 .extras {
   border-top: 2px dotted rgba(212, 160, 23, 0.45);
   margin-top: 22px;
@@ -1660,6 +1668,9 @@ h2 {
   .prop-tree { height: 118px; left: 10px; bottom: 46%; }
   .prop-village { height: 122px; right: 14px; bottom: 44%; }
   .smoke circle:nth-child(3) { display: none; }
+  /* the opened lid must not reach the back link above the present */
+  .giftbox { margin-top: 14px; }
+  .giftbox.open .lid { transform: translateY(-40px) rotate(-16deg); }
 }
 
 @media (max-width: 420px) {
