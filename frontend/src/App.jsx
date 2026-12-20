@@ -2,8 +2,8 @@ import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
 import { signIn, signOut } from 'aws-amplify/auth'
 import '@aws-amplify/ui-react/styles.css'
-import { FairyLights, LostSanta, SantaScene } from './art.jsx'
-import { FestiveBackdrop, MusicToggle, SnowCap } from './festive.jsx'
+import { LostSanta, SantaScene } from './art.jsx'
+import { FestiveBackdrop, HeaderDeco, MusicToggle } from './festive.jsx'
 import MyGroups from './screens/MyGroups.jsx'
 import CreateGroup from './screens/CreateGroup.jsx'
 import Join from './screens/Join.jsx'
@@ -88,8 +88,7 @@ export default function App() {
               <MusicToggle />
               <button className="signout" onClick={signOut}>Sign out</button>
             </div>
-            <FairyLights />
-            <SnowCap />
+            <HeaderDeco />
           </header>
 
           <main className="main">

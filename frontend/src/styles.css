@@ -116,7 +116,7 @@ a { color: var(--green); }
 .main {
   max-width: 680px;
   margin: 0 auto;
-  padding: 52px 18px 170px; /* top clears the snow cap, bottom clears the snowbank */
+  padding: 92px 18px 170px; /* top clears the snow ledge, bottom clears the snowbank */
 }
 
 .crumb {
@@ -781,18 +781,82 @@ h2 {
 .bank-tree { right: 4%; width: clamp(34px, 4.5vw, 50px); bottom: 18%; }
 .bank-snowman { right: calc(4% + clamp(38px, 5vw, 56px)); width: clamp(32px, 4vw, 46px); }
 
-/* the fluffy snow cap under the header lights */
-.snowcap {
+/* under the header: a thick snow ledge with the string of lights draped over it.
+   An overlay, so it hangs over the page without pushing anything down. */
+.masthead { z-index: 3; } /* the overlay paints above the page content */
+
+.header-deco {
   position: absolute;
-  top: 100%;
+  top: calc(100% - 14px); /* the lumps sit on the header's bottom edge */
   left: 0;
   right: 0;
-  height: 64px;
-  overflow: hidden;
+  height: 96px;
+  overflow-x: clip;   /* no sideways scroll from the wire */
+  overflow-y: visible; /* bulbs and drips hang below freely */
   pointer-events: none;
 }
 
-.snowcap svg { display: block; }
+.header-deco .ledge { position: absolute; top: 0; left: 0; display: block; }
+
+.string-lights { position: absolute; inset: 0; overflow: visible; }
+.string-lights .wire { position: absolute; top: 0; left: 0; display: block; overflow: visible; }
+
+.hang {
+  position: absolute;
+  width: 18px;
+  height: 26px;
+  transform-origin: 9px 2px;
+}
+
+.bulb-art {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 26px;
+  filter: drop-shadow(0 2px 1.5px rgba(40, 30, 20, 0.25));
+}
+
+/* a soft coloured halo behind each bulb; only its opacity animates (cheap) */
+.glow {
+  position: absolute;
+  left: -13px;
+  top: -4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--glow), 0.55) 0%, rgba(var(--glow), 0.22) 40%, rgba(var(--glow), 0) 70%);
+  animation: glowPulse 2.6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.25; }
+}
+
+/* snow clumps resting on top of the header's crest and buttons */
+.crest, .music-toggle, .signout { position: relative; }
+.crest::before,
+.music-toggle::before,
+.signout::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 12%;
+  width: 76%;
+  height: 11px;
+  background:
+    radial-gradient(circle at 22% 70%, #fff 34%, transparent 36%),
+    radial-gradient(circle at 50% 45%, #fff 42%, transparent 44%),
+    radial-gradient(circle at 78% 72%, #fff 32%, transparent 34%),
+    linear-gradient(#fff, #fff) bottom / 100% 45% no-repeat;
+  border-radius: 6px 6px 4px 4px;
+  filter: drop-shadow(0 1px 0.6px rgba(60, 100, 140, 0.35));
+  pointer-events: none;
+}
+.music-toggle::before { left: 16%; width: 68%; top: -4px; }
+.signout::before { left: 18%; width: 64%; }
+
 
 /* a drip that slowly grows, then lets go of a round droplet */
 .melt {
@@ -1354,6 +1418,7 @@ h2 {
   .snow,
   .sleigh-fly,
   .melt { display: none; }
+  .glow { animation: none; opacity: 0.8; }
   .glint { animation: none; opacity: 0.8; }
   .lights .bulb,
   .rise > *,

@@ -315,62 +315,148 @@ export function Snowbank({ still }) {
   )
 }
 
-// ---------- a fluffy frosting snow cap under the header lights ----------
+// ---------- header: a thick snow ledge with a string of lights draped over it ----------
 
-// Growing drips that let go of a round droplet, at fixed spots on the cap.
-const MELTS = [
-  { left: 120 * 1 + 64, delay: 0, dur: 7 },
-  { left: 120 * 3 + 96, delay: 2.6, dur: 8.5 },
-  { left: 120 * 6 + 32, delay: 4.4, dur: 7.5 },
-  { left: 120 * 9 + 64, delay: 1.4, dur: 9 },
+// One 150px tile of the ledge, in overlay coordinates (the overlay starts
+// 14px above the header's bottom edge, so the lumps sit on the header).
+const LEDGE_TILE = 150
+const LEDGE_BASE = 46
+// chunky rounded drips: centre x, width, length (8-40px)
+const LEDGE_DRIPS = [
+  [138, 12, 14], [118, 16, 34], [96, 10, 8], [80, 14, 24],
+  [60, 18, 40], [40, 10, 12], [22, 14, 28], [6, 10, 10],
 ]
+const LEDGE_TOP = 'M0 12 Q12 0 25 8 Q37 -2 52 7 Q66 1 78 9 Q92 -1 106 6 Q120 2 132 9 Q142 3 150 12'
+const LEDGE_BOTTOM = (() => {
+  let d = `M150 ${LEDGE_BASE}`
+  for (const [cx, w, len] of LEDGE_DRIPS) {
+    const r = cx + w / 2
+    const l = cx - w / 2
+    const tip = LEDGE_BASE + len
+    d += ` L${r} ${LEDGE_BASE}`
+    d += ` C${r} ${LEDGE_BASE + len * 0.6} ${cx + w * 0.28} ${tip} ${cx} ${tip}`
+    d += ` C${cx - w * 0.28} ${tip} ${l} ${LEDGE_BASE + len * 0.6} ${l} ${LEDGE_BASE}`
+  }
+  return d + ` L0 ${LEDGE_BASE}`
+})()
+const LEDGE_SHAPE = `${LEDGE_TOP} L150 ${LEDGE_BASE} ${LEDGE_BOTTOM.slice(LEDGE_BOTTOM.indexOf('L'))} Z`
 
-export function SnowCap() {
-  // One 120px tile of icing: a thick band with a scalloped edge and rounded
-  // drips of different lengths. Tiled across the width, never stretched.
-  // the lower edge on its own (no sides), so the outline leaves no seam between tiles
-  const edge =
-    'M120 16 ' +
-    'Q116 18 110 16 Q104 14 100 17 ' +
-    'C99 26 92 26 92 18 ' + // short drip
-    'Q86 14 80 17 Q74 20 70 16 ' +
-    'C69 34 58 34 58 18 ' + // long drip
-    'Q52 14 46 17 Q40 20 36 16 ' +
-    'C35 24 28 24 28 17 ' + // tiny drip
-    'Q22 13 16 17 Q12 20 10 16 ' +
-    'C9 29 1 29 0 16'
-  const icing = 'M0 0 H120 ' + edge.slice(1).replace(/^120 16/, 'V16') + ' Z'
+// drips that grow and let go of a droplet: [tile, drip index]
+const LEDGE_MELTS = [[1, 4], [3, 1], [5, 6], [8, 3]].map(([tile, i], n) => {
+  const [cx, , len] = LEDGE_DRIPS[i]
+  return { left: tile * LEDGE_TILE + cx - 3, top: LEDGE_BASE + len - 10, dur: [7, 8.5, 7.5, 9][n], delay: [0, 2.6, 4.4, 1.4][n] }
+})
+
+function SnowLedge() {
   return (
-    <div className="snowcap" aria-hidden="true">
-      <svg width="100%" height="44">
+    <>
+      <svg className="ledge" width="100%" height="96">
         <defs>
-          <linearGradient id="cap-shade" x1="0" y1="0" x2="0" y2="36" gradientUnits="userSpaceOnUse">
+          <linearGradient id="ledge-shade" x1="0" y1="0" x2="0" y2="90" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#ffffff" />
-            <stop offset="0.45" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#dfeaf4" />
+            <stop offset="0.4" stopColor="#ffffff" />
+            <stop offset="0.62" stopColor="#edf4fa" />
+            <stop offset="1" stopColor="#d6e5f1" />
           </linearGradient>
-          <pattern id="cap-row" width="120" height="44" patternUnits="userSpaceOnUse">
-            <g transform="translate(0 4)">
-              {/* a light blue shadow just under the icing, for depth */}
-              <path d={icing} transform="translate(0 2.5)" fill="rgba(120,160,200,0.28)" />
-              <path d={icing} fill="url(#cap-shade)" />
-              <path d={edge} fill="none" stroke="rgba(60,100,140,0.25)" strokeWidth="1" />
-            </g>
-            <rect width="120" height="5" fill="#ffffff" />
+          <pattern id="ledge-row" width={LEDGE_TILE} height="96" patternUnits="userSpaceOnUse">
+            {/* soft blue shadow under the snow */}
+            <path d={LEDGE_SHAPE} transform="translate(0 3)" fill="rgba(110,150,190,0.3)" />
+            <path d={LEDGE_SHAPE} fill="url(#ledge-shade)" />
+            {/* thin edges only (no sides), so tiles join without a seam */}
+            <path d={LEDGE_TOP} fill="none" stroke="rgba(60,100,140,0.22)" strokeWidth="1" />
+            <path d={LEDGE_BOTTOM} fill="none" stroke="rgba(60,100,140,0.25)" strokeWidth="1" />
+            {/* a bright highlight just under the lumps */}
+            <path d="M4 15 Q40 9 75 14 T146 14" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
           </pattern>
         </defs>
-        <rect width="100%" height="44" fill="url(#cap-row)" />
+        <rect width="100%" height="96" fill="url(#ledge-row)" />
       </svg>
-      {MELTS.map((m) => (
-        <span
-          key={m.left}
-          className="melt"
-          style={{ left: m.left - 3 + 'px', '--d': m.dur + 's', '--delay': m.delay + 's' }}
-        >
+      {LEDGE_MELTS.map((m) => (
+        <span key={m.left} className="melt" style={{ left: m.left + 'px', top: m.top + 'px', '--d': m.dur + 's', '--delay': m.delay + 's' }}>
           <i className="melt-stem" />
           <b className="melt-drop" />
         </span>
       ))}
+    </>
+  )
+}
+
+const BULB_COLOURS = [
+  { glass: '#d8262c', edge: '#9e1d22', glow: '232,48,44' },
+  { glass: '#f2b632', edge: '#b8841a', glow: '245,190,60' },
+  { glass: '#1f8a5a', edge: '#145c3c', glow: '60,190,120' },
+]
+
+function Bulb({ c }) {
+  return (
+    <svg className="bulb-art" viewBox="0 0 18 26">
+      <path d="M5 6 C1.5 9 0 13.5 0 17 C0 22.5 4 26 9 26 C14 26 18 22.5 18 17 C18 13.5 16.5 9 13 6 Z" fill={c.glass} stroke={c.edge} strokeWidth="0.9" />
+      <ellipse cx="5.8" cy="15.5" rx="1.9" ry="4.2" fill="#fff" opacity="0.55" />
+      <rect x="4.5" y="0.5" width="9" height="6.5" rx="1.6" fill="#7a6a58" stroke="#4a3d30" strokeWidth="0.8" />
+      <path d="M5 3 h8 M5 5 h8" stroke="#4a3d30" strokeWidth="0.6" />
+    </svg>
+  )
+}
+
+// The wire sags in gentle swoops; two bulbs hang from each swoop, tilted with the wire.
+function StringLights({ width }) {
+  const span = width < 640 ? 84 : 108
+  const pinY = 16
+  const sag = 16
+  const swoops = Math.ceil(width / span) + 1
+  let wire = ''
+  const bulbs = []
+  for (let s = 0; s < swoops; s++) {
+    const x0 = s * span - span / 3
+    const x1 = x0 + span
+    const cx = x0 + span / 2
+    const cy = pinY + sag * 2 // control point for a mid-swoop dip of `sag`
+    wire += `${s === 0 ? `M${x0} ${pinY}` : ''} Q${cx} ${cy} ${x1} ${pinY}`
+    for (const t of [0.32, 0.68]) {
+      const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1
+      const y = (1 - t) ** 2 * pinY + 2 * (1 - t) * t * cy + t * t * pinY
+      const dx = 2 * (1 - t) * (cx - x0) + 2 * t * (x1 - cx)
+      const dy = 2 * (1 - t) * (cy - pinY) + 2 * t * (pinY - cy)
+      const i = bulbs.length
+      bulbs.push({ x, y, angle: (Math.atan2(dy, dx) * 180) / Math.PI, c: BULB_COLOURS[i % 3], delay: -((i * 0.73) % 2.9), dur: 2.2 + ((i * 0.41) % 1.4) })
+    }
+  }
+  return (
+    <div className="string-lights">
+      <svg className="wire" width={width} height="60">
+        <path d={wire} fill="none" stroke="#3d2b22" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      {bulbs.map((b, i) =>
+        b.x < -20 || b.x > width + 20 ? null : (
+          <span
+            key={i}
+            className="hang"
+            style={{ left: b.x - 9 + 'px', top: b.y - 2 + 'px', transform: `rotate(${b.angle.toFixed(1)}deg)` }}
+          >
+            <i className="glow" style={{ '--glow': b.c.glow, animationDelay: b.delay.toFixed(2) + 's', animationDuration: b.dur.toFixed(2) + 's' }} />
+            <Bulb c={b.c} />
+          </span>
+        ),
+      )}
+    </div>
+  )
+}
+
+// Hangs off the bottom of the header: the ledge first, the lights in front of it.
+export function HeaderDeco() {
+  const ref = useRef(null)
+  const [width, setWidth] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div className="header-deco" ref={ref} aria-hidden="true">
+      <SnowLedge />
+      <StringLights width={width} />
     </div>
   )
 }
